@@ -1,0 +1,5 @@
+name = "formulario-venda"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+# mantém as variáveis/segredos do Feishu configurados no painel da Cloudflare
+keep_vars = true

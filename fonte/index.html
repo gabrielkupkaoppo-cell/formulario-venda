@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formulário de Venda – Loja</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+SC:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1512);--ink:light-dark(#15201a,#e8efea);--mut:light-dark(#555f59,#a7b3ac);--line:light-dark(#9aa59f,#4a5650);--g:light-dark(#0b6b3a,#4cc48a);--gbg:light-dark(#eaf4ee,#16271e);--bad:light-dark(#b42318,#ff8a80);--fld:light-dark(#ffffff,#18201c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,'Noto Sans SC',system-ui,sans-serif;overflow-x:clip}
+.cn{font-family:'Noto Sans SC',sans-serif;font-weight:400;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:680px;margin:0 auto;padding:20px 16px 48px}
+header{background:#0b6b3a;color:#fff;border-radius:14px;padding:18px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h1{margin:0;font-size:24px;line-height:1.1;font-weight:800}
+header p{margin:2px 0 0;font:15px 'Noto Sans SC',sans-serif;opacity:.9}
+header b{font-size:28px;font-weight:800}
+section{margin-top:22px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+fieldset:disabled{opacity:.45}
+h2{font-size:15px;font-weight:800;color:var(--g);border-bottom:2px solid var(--g);margin:0 0 12px;padding-bottom:5px}
+h2 span{font-family:'Noto Sans SC',sans-serif;font-weight:500}
+label{display:block;font-size:14px;font-weight:700;margin-bottom:5px}
+.f{margin-bottom:12px}
+input[type=text],input[type=date],input[inputmode]{width:100%;height:46px;border:1.5px solid var(--line);border-radius:8px;padding:0 12px;font:16px Inter,sans-serif;background:var(--fld);color:var(--ink)}
+input:focus{outline:3px solid color-mix(in srgb,var(--g) 40%,transparent);border-color:var(--g)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.money{position:relative}.money i{position:absolute;left:12px;top:13px;font-style:normal;font-weight:700;color:var(--mut)}.money input{padding-left:40px;text-align:right}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:999px;font-size:15px;font-weight:700;cursor:pointer}
+.chip input{width:20px;height:20px;accent-color:var(--g)}
+.chip:has(input:checked){background:var(--gbg);border-color:var(--g)}
+.hint{font-size:13px;margin-top:4px;color:var(--mut)}.hint.bad{color:var(--bad);font-weight:700}.hint.ok{color:var(--g);font-weight:700}
+.pay{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:6px 10px}
+.pay .x{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:8px}
+.tot{background:var(--gbg);border-radius:12px;padding:14px 16px;margin-top:14px;display:grid;gap:6px}
+.tot div{display:flex;justify-content:space-between;gap:10px;font-size:15px}.tot strong{font-size:20px;white-space:nowrap}
+.box{border:1.5px solid var(--line);border-radius:10px;padding:10px}
+.box h3{margin:0 0 8px;font-size:15px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn{min-height:48px;padding:0 18px;border-radius:10px;border:0;font:700 16px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.p{background:#0b6b3a;color:#fff}.s{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.big{width:100%;min-height:64px;font-size:18px}
+.btn:disabled{opacity:.5;cursor:default}
+.photo{border:2px dashed var(--g);border-radius:14px;padding:16px;background:var(--gbg)}
+.photo img{display:block;width:100%;max-height:220px;object-fit:contain;border-radius:8px;margin-top:12px;background:#000}
+.link{background:none;border:0;color:var(--g);font:600 14px Inter,sans-serif;text-decoration:underline;padding:8px 0;cursor:pointer;min-height:44px}
+.att{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+pre{white-space:pre-wrap;background:var(--gbg);border-radius:10px;padding:14px;font:14px/1.5 ui-monospace,Menlo,monospace;margin-top:14px}
+[hidden]{display:none!important}
+#cam{position:fixed;inset:0;z-index:50;background:#000;color:#fff}
+#camV{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#camF{position:absolute;left:50%;top:42%;width:min(90vw,560px);aspect-ratio:1.6/1;transform:translate(-50%,-50%);border-radius:14px;box-shadow:0 0 0 200vmax rgba(0,0,0,.55);outline:2px solid rgba(255,255,255,.55)}
+#camF i{position:absolute;width:34px;height:34px;border:5px solid #4cc48a}
+#camF i:nth-child(1){left:-5px;top:-5px;border-right:0;border-bottom:0;border-radius:14px 0 0 0}
+#camF i:nth-child(2){right:-5px;top:-5px;border-left:0;border-bottom:0;border-radius:0 14px 0 0}
+#camF i:nth-child(3){left:-5px;bottom:-5px;border-right:0;border-top:0;border-radius:0 0 0 14px}
+#camF i:nth-child(4){right:-5px;bottom:-5px;border-left:0;border-top:0;border-radius:0 0 14px 0}
+#camT{position:absolute;left:0;right:0;top:calc(42% - min(90vw,560px)/3.2 - 86px);margin:0;text-align:center;font:600 17px/1.35 Inter,sans-serif;padding:0 20px;text-shadow:0 1px 4px #000}
+#camT span{font-weight:400;font-size:14px;opacity:.85}
+#camX{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:22px}
+#camB{position:absolute;left:0;right:0;bottom:max(24px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 20px}
+#camShot{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#4cc48a;box-shadow:0 0 0 3px rgba(0,0,0,.35)}
+#camShot:active{transform:scale(.94)}
+#camAlt{color:#fff;font:600 14px Inter,sans-serif;text-decoration:underline;min-height:44px;display:flex;align-items:center}
+
+#msg{min-height:22px;font-weight:700;margin-top:10px}
+@media(max-width:560px){.g3,.g2{grid-template-columns:minmax(0,1fr)}.g2.keep{grid-template-columns:repeat(2,minmax(0,1fr))}.pay{grid-template-columns:90px minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div><h1>Formulário de Venda — Loja</h1><p>门店销售单</p></div><b>oppo</b></header>
+<form id="fm" autocomplete="off">
+
+<section>
+<h2>1. Categoria <span>品类</span></h2>
+<p class="hint" style="margin:-4px 0 10px">Marque o que foi vendido. Celular pede a foto da etiqueta e a NF.</p>
+<div class="chips" id="cats"></div>
+</section>
+
+<fieldset id="rest" disabled>
+<section id="secCel" hidden>
+<h2>2. Celular <span>手机</span></h2>
+<div class="photo">
+<button type="button" class="btn p big" id="boxBtn" style="margin:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto 1: etiqueta do celular</button>
+<label class="link" for="boxFile" style="display:inline-flex;align-items:center">Ou usar a câmera normal do celular</label>
+<input type="file" id="boxFile" accept="image/*" capture="environment" hidden>
+<div class="hint" id="boxH">Chegue perto: a etiqueta branca deve ocupar a tela toda, reta, com foco e sem reflexo. O sistema preenche modelo, cor e IMEI sozinho.</div>
+<img id="boxPrev" alt="Foto da etiqueta" hidden>
+</div>
+<div class="g3" style="margin-top:12px">
+<div class="f"><label for="mod">Modelo <span class="cn">型号</span></label><input type="text" id="mod" list="mods"></div>
+<div class="f"><label for="cor">Cor <span class="cn">颜色</span></label><input type="text" id="cor"></div>
+<div class="f"><label for="imei">IMEI 1</label><input type="text" id="imei" inputmode="numeric" maxlength="15" placeholder="15 dígitos"></div>
+</div>
+<datalist id="mods"><option>A6X</option><option>A6X 5G</option><option>A6K</option><option>A6</option><option>A6 PRO</option><option>A5 5G</option><option>A60</option><option>RENO 14F</option><option>RENO 14 5G</option><option>RENO 16F</option><option>RENO 16</option><option>FIND X9 PRO</option></datalist>
+<div class="hint" id="imeiH"></div>
+<div class="f" style="margin-top:12px"><label for="nf">Nº da NF-e / NFC-e <span class="cn">销售发票号</span></label><input type="text" id="nf" inputmode="numeric"></div>
+<div class="f att"><label class="btn s" for="nfFile" style="margin:0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Anexar NF</label>
+<input type="file" id="nfFile" accept="image/*" capture="environment" hidden><span class="hint" id="nfH">Obrigatória para celular. Vai só para a planilha, não para o WhatsApp.</span></div>
+</section>
+
+<section>
+<h2><span class="sn">3</span>. Canhoto e venda <span>刷卡小票 · 销售信息</span></h2>
+<div class="photo">
+<label class="btn p big" for="recFile" style="margin:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span id="recLbl">Foto: canhoto da maquininha</span></label>
+<input type="file" id="recFile" accept="image/*" capture="environment" hidden>
+<div class="hint" id="recH">Fotografe o comprovante da maquininha. Obrigatório quando houver crédito, débito ou Pix.</div>
+<img id="recPrev" alt="Foto do canhoto" hidden>
+</div>
+<div class="g2 keep" style="margin-top:12px">
+<div class="f"><label for="data">Data da venda <span class="cn">销售日期</span></label><input type="date" id="data"></div>
+<div class="f"><label for="prom">Promotor(a) <span class="cn">促销员</span></label><input type="text" id="prom"></div>
+</div>
+</section>
+
+<section id="secVal" hidden>
+<h2 id="valT">Valores da venda <span>销售价格</span></h2>
+<div class="f" id="prodF"><label for="prod">Produto vendido <span class="cn">产品</span></label><input type="text" id="prod" placeholder="Ex.: Película A6X, Capa Reno 14F, Enco Buds 2"></div>
+<div class="g3">
+<div class="f"><label for="varejo">Preço de varejo <span class="cn">零售价</span></label><div class="money"><i>R$</i><input id="varejo" inputmode="decimal"></div></div>
+<div class="f"><label for="desc">Desconto <span class="cn">折扣金额</span></label><div class="money"><i>R$</i><input id="desc" inputmode="decimal"></div></div>
+<div class="f"><label for="venda">Preço da venda <span class="cn">实际售价</span></label><div class="money"><i>R$</i><input id="venda" inputmode="decimal"></div></div>
+</div>
+<div class="hint" id="vendaH"></div>
+</section>
+
+<section>
+<h2>Formas de pagamento <span>付款方式</span></h2>
+<p class="hint" style="margin:-4px 0 10px">Preencha só o que foi usado.</p>
+<div class="pay" id="pays"></div>
+</section>
+
+<section id="secExt">
+<h2>IoT · Acessórios · Capa <span>智能产品 · 配件 · 手机壳</span></h2>
+<div class="g3" id="extras"></div>
+</section>
+
+<div class="tot" id="tot"></div>
+<div class="btns">
+<button type="button" class="btn p big" id="send">Enviar venda</button>
+<button type="button" class="btn s" id="copy">Copiar resumo</button>
+<button type="button" class="btn s" id="clear">Nova venda</button>
+</div>
+<div id="msg" role="status"></div>
+<a class="btn s" id="wa" href="#" target="_blank" rel="noopener" hidden>Abrir no WhatsApp</a>
+<pre id="out"></pre>
+</fieldset>
+</form>
+</div>
+<div id="cam" hidden role="dialog" aria-label="Câmera da etiqueta">
+<video id="camV" playsinline muted autoplay></video>
+<div id="camF"><i></i><i></i><i></i><i></i></div>
+<p id="camT">Encaixe a <b>etiqueta branca</b> dentro do quadro<br><span>Chegue perto até os números ficarem nítidos</span></p>
+<button type="button" id="camX" aria-label="Fechar">✕</button>
+<div id="camB"><label for="boxFile" id="camAlt">Câmera normal</label><button type="button" id="camShot" aria-label="Tirar foto"></button><span></span></div>
+</div>
+<script>
+{
+const CATS=[['Celular','手机'],['Película','贴膜'],['Capa','手机壳'],['IoT','智能产品'],['Cabo','数据线']];
+const PAYS=[['cred','Crédito','信用卡'],['deb','Débito','借记卡'],['din','Dinheiro','现金'],['pix','Pix',''],['ume','UME',''],['ren','Renova',''],['pj','PayJoy','']];
+const EXT=[['iot','IoT','智能产品','Produto'],['ace','Acessórios','配件','Produto'],['capa','Capa','手机壳','Modelo']];
+const CPH={CPH2819:'A6X',CPH2783:'A6X 5G',CPH2891:'A6K',CPH2817:'A6',CPH2781:'A6 PRO',CPH2735:'A5 5G',CPH3669:'A60',CPH2743:'RENO 14F',CPH2737:'RENO 14 5G',CPH2859:'RENO 16F'};
+const $=id=>document.getElementById(id);
+$('cats').innerHTML=CATS.map(([p,c],i)=>`<label class="chip"><input type="checkbox" id="cat${i}" value="${p}">${p} <span class="cn">${c}</span></label>`).join('');
+$('pays').innerHTML=PAYS.map(([k,p,c])=>`<label for="p_${k}" style="margin:0">${p}${c?` <span class="cn" style="display:block;font-size:13px">${c}</span>`:''}</label>`+
+ (k==='cred'?`<div class="x"><div class="money"><i>R$</i><input id="p_cred" inputmode="decimal"></div><input id="parc" inputmode="numeric" placeholder="x" aria-label="Parcelas"></div>`
+ :`<div class="money"><i>R$</i><input id="p_${k}" inputmode="decimal"></div>`)).join('');
+$('extras').innerHTML=EXT.map(([k,p,c,l])=>`<div class="box"><h3>${p} <span class="cn">${c}</span></h3><div class="f"><label for="e_${k}_n" style="font-weight:400">${l}</label><input type="text" id="e_${k}_n"></div><div class="money"><i>R$</i><input id="e_${k}_v" inputmode="decimal" aria-label="Valor ${p}"></div></div>`).join('');
+
+const num=v=>{v=(v||'').trim().replace(/\s/g,'');if(!v)return 0;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return parseFloat(v)||0};
+const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const luhn=s=>{let t=0;[...s].reverse().forEach((c,i)=>{let d=+c;if(i%2){d*=2;if(d>9)d-=9}t+=d});return t%10===0};
+const ok15=d=>d.length===15&&luhn(d);
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const fields=[...document.querySelectorAll('#fm input:not([type=file])')];
+const KEY='formVendaLoja.v3';
+let vendaManual=false,boxImg=null,nfFile=null,recImg=null,sum={},salvo='';
+const msg=(t,ok)=>{$('msg').textContent=t;$('msg').style.color=ok?'var(--g)':'var(--bad)'};
+const isCel=()=>$('cat0').checked;
+function view(){const any=CATS.some((c,i)=>$('cat'+i).checked),cel=isCel();$('rest').disabled=!any;$('secCel').hidden=!cel;$('secVal').hidden=!any;$('secExt').hidden=!cel;$('prodF').hidden=cel;$('valT').innerHTML=cel?'Valores do celular <span>手机价格</span>':'Valores da venda <span>销售价格</span>';$('send').textContent=any?'Enviar venda':'Marque a categoria acima';$('send').disabled=!any;document.querySelector('.sn').textContent=cel?'3':'2'}
+
+function calc(){
+ const imei=$('imei').value.replace(/\D/g,'');$('imei').value=imei;
+ const ih=$('imeiH');
+ if(!imei){ih.className='hint';ih.textContent=''}
+ else if(imei.length<15){ih.className='hint bad';ih.textContent=`IMEI: faltam ${15-imei.length} números.`}
+ else if(!luhn(imei)){ih.className='hint bad';ih.textContent='IMEI inválido: confira os números.'}
+ else{ih.className='hint ok';ih.textContent='IMEI válido ✓'}
+ const vr=num($('varejo').value),ds=num($('desc').value);
+ if(!vendaManual&&vr)$('venda').value=(vr-ds).toFixed(2).replace('.',',');
+ const cel=isCel();
+ const vd=num($('venda').value);
+ const vh=$('vendaH');
+ if(vr&&Math.abs(vr-ds-vd)>0.009){vh.className='hint bad';vh.textContent=`Atenção: varejo − desconto = ${brl(vr-ds)}, diferente do preço da venda.`}else{vh.className='hint';vh.textContent=''}
+ const pay=PAYS.reduce((s,[k])=>s+num($('p_'+k).value),0);
+ const ext=cel?EXT.reduce((s,[k])=>s+num($('e_'+k+'_v').value),0):0;
+ const total=vd+ext,dif=pay-total;
+ $('tot').innerHTML=`<div><span>${cel?'Celular':'Produto'}</span><strong>${brl(vd)}</strong></div>${cel?`<div><span>IoT / acessórios / capa</span><strong>${brl(ext)}</strong></div>`:''}<div><span><b>Total da venda</b></span><strong>${brl(total)}</strong></div><div><span><b>Total pago</b> <span class="cn">付款合计</span></span><strong>${brl(pay)}</strong></div>`+
+ (pay||total?`<div class="hint ${Math.abs(dif)<0.01?'ok':'bad'}">${Math.abs(dif)<0.01?'Pagamentos batem com o total ✓':(dif>0?'Pago a mais: ':'Falta pagar: ')+brl(Math.abs(dif))}</div>`:'');
+ const cats=CATS.map((c,i)=>$('cat'+i).checked?c[0]:null).filter(Boolean);
+ const d=$('data').value?$('data').value.split('-').reverse().join('/'):'';
+ const pays={};PAYS.forEach(([k])=>pays[k]=num($('p_'+k).value));
+ const ex={};EXT.forEach(([k])=>ex[k]={n:'',v:0});if(cel)EXT.forEach(([k])=>ex[k]={n:$('e_'+k+'_n').value.trim(),v:num($('e_'+k+'_v').value)});
+ sum={celular:cel,data:$('data').value,nf:cel?$('nf').value.trim():'',promotor:$('prom').value.trim(),modelo:cel?$('mod').value.trim():$('prod').value.trim(),cor:cel?$('cor').value.trim():'',imei:cel?imei:'',categoria:cats.join(', '),varejo:vr,desconto:ds,venda:vd,pays,parcelas:parseInt($('parc').value)||0,ex,totalPago:pay,totalVenda:total};
+ const L=cel?['VENDA – LOJA',`Data: ${d}`,`NF: ${sum.nf}`,`Categoria: ${sum.categoria}`,`Promotor(a): ${sum.promotor}`,`Modelo: ${sum.modelo} · Cor: ${sum.cor}`,`IMEI 1: ${imei}`,`Preço de varejo: ${brl(vr)}`,`Desconto: ${brl(ds)}`,`Preço da venda: ${brl(vd)}`,'PAGAMENTO:']
+  :['VENDA – LOJA',`Data: ${d}`,`Categoria: ${sum.categoria}`,`Promotor(a): ${sum.promotor}`,`Produto: ${sum.modelo}`,`Preço de varejo: ${brl(vr)}`,`Desconto: ${brl(ds)}`,`Preço da venda: ${brl(vd)}`,'PAGAMENTO:'];
+ PAYS.forEach(([k,p])=>{if(pays[k])L.push(`- ${p}: ${brl(pays[k])}`+(k==='cred'&&sum.parcelas?` em ${sum.parcelas}x`:''))});
+ if(cel)EXT.forEach(([k,p])=>{if(ex[k].v||ex[k].n)L.push(`${p}: ${ex[k].n} ${brl(ex[k].v)}`)});
+ L.push(`TOTAL PAGO: ${brl(pay)}`);
+ sum.texto=L.join('\n');$('out').textContent=sum.texto;
+ try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(fields.map(f=>[f.id,f.type==='checkbox'?f.checked:f.value]))))}catch(e){}
+}
+
+/* ---- leitura da foto da caixa ---- */
+function parseBox(t){
+ const T=t.replace(/[Oo](?=\d)|(?<=\d)[Oo]/g,'0');const r={};
+ const c=T.match(/CPH\s*-?\s*(\d{4})/i);if(c){r.code='CPH'+c[1];r.modelo=CPH[r.code]||''}
+ if(!r.modelo){const m=T.match(/OPPO\s+((?:RENO|FIND|A)\s*[0-9][0-9A-Za-z ]{0,10})/i);if(m)r.modelo=m[1].toUpperCase().replace(/\s+/g,' ').trim()}
+ const k=T.match(/Cor[ \t]*[:;.]?[ \t]*([A-Za-zÀ-ÿ]{3,}(?:[ \t]+[A-Za-zÀ-ÿ]{3,})?)/i);if(k)r.cor=k[1].trim().replace(/^./,x=>x.toUpperCase());
+ let only2=false;
+ for(const m of T.matchAll(/[I1l|][MN][EF][I1l|]\s*([12])?\s*[:;.,]?\s*([0-9OoDQIlZSGB][0-9OoDQIlZSGB ]{14,22})/gi)){const d=soDig(m[2]).slice(0,15);if(!ok15(d))continue;if(m[1]==='2'){only2=true;continue}r.imei=d;break}
+ if(!r.imei){const all=(T.match(/[0-9][0-9 ]{13,20}[0-9]/g)||[]).map(x=>x.replace(/\D/g,'').slice(0,15)).filter(ok15);if(all.length===1&&!only2)r.imei=all[0];else if(all.length||only2)r.only2=true}
+ return r;
+}
+async function shrink(file,max){const bmp=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c}
+const toBlob=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.82));
+let ocrW=null;
+async function worker(){if(!window.Tesseract)throw new Error('lib');if(!ocrW)ocrW=await Tesseract.createWorker('eng');return ocrW}
+async function ocr(canvas,psm,wl){const w=await worker();await w.setParameters({tessedit_pageseg_mode:psm,tessedit_char_whitelist:wl||''});const d=(await w.recognize(canvas,{},{text:true,blocks:true})).data;return d}
+function palavras(d){if(d.words&&d.words.length)return d.words;const o=[];(d.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>(l.words||[]).forEach(w=>o.push(w)))));return o}
+const DIG={O:'0',o:'0',D:'0',Q:'0',I:'1',l:'1','|':'1',i:'1',Z:'2',z:'2',S:'5',s:'5',G:'6',b:'6',B:'8',g:'9',q:'9'};
+const soDig=t=>t.replace(/[OoDQIl|iZzSsGbBgq]/g,c=>DIG[c]).replace(/\D/g,'');
+function canvasDe(bmp,max,min){const L=Math.max(bmp.width,bmp.height);let k=Math.min(1,max/L);if(min&&L<min)k=min/L;const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return [c,k]}
+/* recorta a faixa da imagem original (resolução cheia), aumenta e dá contraste, para ler só os números */
+async function lerFaixa(bmp,x0,y0,x1,y1){
+ const H=90,k=H/(y1-y0),c=document.createElement('canvas');c.width=Math.max(1,Math.round((x1-x0)*k))+40;c.height=H+40;
+ const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.filter='grayscale(1) contrast(1.8)';
+ g.drawImage(bmp,x0,y0,x1-x0,y1-y0,20,20,c.width-40,H);
+ const d=soDig((await ocr(c,'7','0123456789')).text||'');
+ for(let i=0;i+15<=d.length;i++){const s=d.slice(i,i+15);if(ok15(s)){lerFaixa.lbl=i===1&&/[12]/.test(d[0])?d[0]:'';return s}}
+ lerFaixa.lbl='';return '';
+}
+async function lerImeiPorFaixas(bmp,words,k){
+ const W=bmp.width,Hh=bmp.height,res={};
+ const rot=words.filter(w=>/^[I1l|][MN][EF][I1l|]/i.test(w.text)).sort((a,b)=>a.bbox.y0-b.bbox.y0);
+ for(const w of rot.slice(0,2)){
+  const h=(w.bbox.y1-w.bbox.y0)/k,y=w.bbox.y0/k;let x=w.bbox.x1/k;
+  // número do rótulo: "IMEI1", "IMEI 1", "IMEI2"…
+  let lbl=(w.text.match(/([12])\W*$/)||[])[1];
+  if(!lbl){const nx=words.find(v=>v!==w&&v.bbox.y0<w.bbox.y1&&v.bbox.y1>w.bbox.y0&&v.bbox.x0>=w.bbox.x1-2&&v.bbox.x0-w.bbox.x1<(w.bbox.y1-w.bbox.y0)*1.5&&/^[12][:;.,]?$/.test(v.text));if(nx){lbl=nx.text[0];x=nx.bbox.x1/k}}
+  const n2=lbl==='2'||(!lbl&&rot.length>1&&w===rot[1]);
+  const s=await lerFaixa(bmp,Math.min(W-2,x),Math.max(0,y-.4*h),Math.min(W,x+h*14),Math.min(Hh,y+1.4*h));
+  if(s&&!lbl&&lerFaixa.lbl)lbl=lerFaixa.lbl;
+  if(s){
+   if(lbl==='2'||n2){res.only2=true;continue}
+   if(lbl==='1'||rot.length>1){res.imei=s;return res}
+   // rótulo ilegível: olha a linha de cima (se tiver IMEI lá, esta é o IMEI 2) e a de baixo
+   const up=await lerFaixa(bmp,Math.min(W-2,x),Math.max(0,y-1.6*h),Math.min(W,x+h*14),Math.max(1,y-.1*h));
+   if(up&&up!==s){res.imei=up;return res}
+   const dn=await lerFaixa(bmp,Math.min(W-2,x),Math.min(Hh-2,y+1.1*h),Math.min(W,x+h*14),Math.min(Hh,y+2.6*h));
+   if(dn&&dn!==s){res.imei=s;return res}
+   res.talvez=s;return res;
+  }
+ }
+ // sem a palavra IMEI: tenta as linhas com muitos números (se só achou o IMEI 2, não arrisca)
+ if(res.only2)return res;
+ const longas=words.filter(w=>soDig(w.text).length>=10).sort((a,b)=>a.bbox.y0-b.bbox.y0),achados=[];
+ for(const w of longas.slice(0,5)){
+  const h=(w.bbox.y1-w.bbox.y0)/k;
+  const s=await lerFaixa(bmp,Math.max(0,w.bbox.x0/k-h),Math.max(0,w.bbox.y0/k-.4*h),Math.min(W,w.bbox.x1/k+h),Math.min(Hh,w.bbox.y1/k+.4*h));
+  if(s&&!achados.includes(s))achados.push(s);
+ }
+ if(achados.length>=2)res.imei=achados[0];else if(achados.length===1)res.talvez=achados[0];
+ return res;
+}
+$('boxFile').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ fecharCam();
+ try{await processar(await createImageBitmap(f))}catch(err){$('boxH').className='hint bad';$('boxH').textContent='Não consegui abrir a foto. Tente de novo.'}
+});
+async function processar(bmp){
+ const h=$('boxH');h.className='hint';h.textContent='Lendo a etiqueta… na primeira vez leva uns 15 segundos.';
+ try{
+  const [prev]=canvasDe(bmp,1600);$('boxPrev').src=prev.toDataURL('image/jpeg',.6);$('boxPrev').hidden=false;
+  boxImg=await toBlob(prev);
+  const [c,k]=canvasDe(bmp,2200,1800);
+  const d1=await ocr(c,'11');
+  let r=parseBox(d1.text||'');
+  if(!r.imei){h.textContent='Procurando o IMEI de perto…';const f2=await lerImeiPorFaixas(bmp,palavras(d1),k);if(f2.imei){r.imei=f2.imei;r.only2=false}else{if(f2.only2)r.only2=true;if(f2.talvez)r.talvez=f2.talvez}}
+  if(!r.imei||!r.modelo||!r.cor){const r2=parseBox((await ocr(c,'3')).text||'');r={...r2,...Object.fromEntries(Object.entries(r).filter(([,v])=>v))}}
+  if(!r.imei){h.textContent='Ampliando a foto para achar o IMEI…';const [c2,k2]=canvasDe(bmp,3600,3600);const d3=await ocr(c2,'11');const r3=parseBox(d3.text||'');
+   if(!r3.imei){const f3=await lerImeiPorFaixas(bmp,palavras(d3),k2);if(f3.imei)r3.imei=f3.imei;else if(f3.talvez&&!r.talvez)r.talvez=f3.talvez}
+   r={...r3,...Object.fromEntries(Object.entries(r).filter(([,v])=>v))};if(r3.imei)r.only2=false}
+  if(r.modelo)$('mod').value=r.modelo;if(r.cor)$('cor').value=r.cor;if(r.imei)$('imei').value=r.imei;
+  const falta=[!r.modelo&&'modelo',!r.cor&&'cor',!r.imei&&'IMEI 1'].filter(Boolean);
+  if(!falta.length){h.className='hint ok';h.textContent='Etiqueta lida ✓ Confira modelo, cor e IMEI antes de seguir.'}
+  else{h.className='hint bad';h.textContent=`Não consegui ler: ${falta.join(', ')}.`+(r.only2?' Só achei o IMEI 2.':'')+(!r.imei&&r.talvez?` Li o número ${r.talvez}, mas não deu para saber se é o IMEI 1 ou o 2: confira na caixa e digite.`:'')+' Tire outra foto mais de perto (a etiqueta ocupando a tela, sem reflexo e com foco) ou digite o que faltou.'}
+  calc();
+ }catch(err){h.className='hint bad';h.textContent=err&&err.message==='lib'?'O leitor não carregou. Confira a internet e tente de novo.':'Não consegui ler a foto. Tente de novo, mais perto e reto.'}
+}
+
+/* ---- câmera com enquadramento ---- */
+let camStream=null;
+function fecharCam(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}$('cam').hidden=true;document.body.style.overflow=''}
+$('boxBtn').addEventListener('click',async()=>{
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('boxFile').click();return}
+ $('cam').hidden=false;document.body.style.overflow='hidden';$('camT').innerHTML='Encaixe a <b>etiqueta branca</b> dentro do quadro<br><span>Chegue perto até os números ficarem nítidos</span>';
+ try{
+  camStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:3840},height:{ideal:2160}}});
+  const v=$('camV');v.srcObject=camStream;await v.play().catch(()=>{});
+  const t=camStream.getVideoTracks()[0];try{const c=t.getCapabilities&&t.getCapabilities();if(c&&c.focusMode&&c.focusMode.includes('continuous'))await t.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+ }catch(err){
+  $('camT').innerHTML='O navegador não liberou a câmera aqui.<br><span>Toque em <b>Câmera normal</b>, embaixo, para tirar a foto pelo app de câmera.</span>';
+ }
+});
+$('camX').addEventListener('click',fecharCam);
+$('camShot').addEventListener('click',async()=>{
+ const v=$('camV');if(!camStream||!v.videoWidth)return;
+ const vr=v.getBoundingClientRect(),fr=$('camF').getBoundingClientRect();
+ const sc=Math.max(vr.width/v.videoWidth,vr.height/v.videoHeight),ox=(vr.width-v.videoWidth*sc)/2,oy=(vr.height-v.videoHeight*sc)/2;
+ const m=.08*fr.width;
+ let sx=(fr.left-vr.left-m-ox)/sc,sy=(fr.top-vr.top-m-oy)/sc,sw=(fr.width+2*m)/sc,sh=(fr.height+2*m)/sc;
+ sx=Math.max(0,sx);sy=Math.max(0,sy);sw=Math.min(v.videoWidth-sx,sw);sh=Math.min(v.videoHeight-sy,sh);
+ const c=document.createElement('canvas');c.width=Math.round(sw);c.height=Math.round(sh);
+ c.getContext('2d').drawImage(v,sx,sy,sw,sh,0,0,c.width,c.height);
+ fecharCam();
+ await processar(c);
+});
+
+/* ---- canhoto da maquininha ---- */
+$('recFile').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const c=await shrink(f,1600);recImg=await toBlob(c);$('recPrev').src=c.toDataURL('image/jpeg',.6);$('recPrev').hidden=false;$('recH').className='hint ok';$('recH').textContent='Canhoto anexado ✓'}
+ catch(err){$('recH').className='hint bad';$('recH').textContent='Não consegui abrir a foto. Tente de novo.'}
+});
+
+/* ---- NF (só para a planilha) ---- */
+$('nfFile').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ nfFile=f.type.startsWith('image/')?new File([await toBlob(await shrink(f,1800))],'NF.jpg',{type:'image/jpeg'}):f;
+ if(nfFile.size>3e6){nfFile=null;$('nfH').className='hint bad';$('nfH').textContent='Arquivo grande demais (máx. 3 MB). Tire uma foto da nota.';return}
+ $('nfH').className='hint ok';$('nfH').textContent='Foto da NF anexada ✓';
+});
+
+/* ---- enviar ---- */
+const b64=blob=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(blob)});
+$('send').addEventListener('click',async()=>{
+ calc();
+ const cel=sum.celular,cartao=sum.pays.cred||sum.pays.deb||sum.pays.pix;
+ const erro=[!sum.categoria&&'categoria',cel&&!boxImg&&'foto da etiqueta',cel&&!ok15(sum.imei)&&'IMEI válido',cel&&!sum.modelo&&'modelo',!cel&&!sum.modelo&&'produto vendido',!sum.venda&&'preço da venda',cel&&!sum.nf&&'nº da NF',cel&&!nfFile&&'NF anexada',cartao&&!recImg&&'foto do canhoto da maquininha',!sum.data&&'data',!sum.promotor&&'promotor(a)',!sum.totalPago&&'forma de pagamento'].filter(Boolean);
+ if(erro.length){msg('Falta preencher: '+erro.join(', ')+'.');return}
+ if(Math.abs(sum.totalPago-sum.totalVenda)>0.009){msg('O total pago não bate com o total da venda. Confira os valores.');return}
+ // 1) WhatsApp primeiro: o celular só deixa compartilhar logo depois do toque no botão
+ const fotos=[cel&&boxImg&&new File([boxImg],'etiqueta.jpg',{type:'image/jpeg'}),recImg&&new File([recImg],'canhoto.jpg',{type:'image/jpeg'})].filter(Boolean);
+ const quais=fotos.map(f=>f.name==='etiqueta.jpg'?'etiqueta':'canhoto').join(' e ');
+ try{navigator.clipboard&&navigator.clipboard.writeText(sum.texto).catch(()=>{})}catch(e){}
+ $('wa').href='https://wa.me/?text='+encodeURIComponent(sum.texto);
+ let zap='';
+ try{
+  if(fotos.length&&navigator.canShare&&navigator.canShare({files:fotos,text:sum.texto}))await navigator.share({text:sum.texto,files:fotos});
+  else if(fotos.length&&navigator.canShare&&navigator.canShare({files:fotos}))await navigator.share({files:fotos});
+  else if(navigator.share&&!fotos.length)await navigator.share({text:sum.texto});
+  else throw new Error('sem share');
+  zap=`WhatsApp: resumo e ${fotos.length>1?'fotos':'foto'}${quais?' ('+quais+')':''} enviados. Se o texto não apareceu na conversa, ele já está copiado: segure no campo de mensagem e cole, ou toque em "Abrir no WhatsApp".`;
+  $('wa').hidden=false;
+ }catch(e){
+  $('wa').hidden=false;
+  zap=e.name==='AbortError'?'Envio ao WhatsApp cancelado. Toque em "Enviar venda" de novo quando quiser.':(fotos.length?`Toque em "Abrir no WhatsApp" e anexe a foto (${quais}). O texto já está copiado.`:'Toque em "Abrir no WhatsApp".');
+ }
+ // 2) planilha do Feishu (só uma vez por venda, mesmo se reenviar ao WhatsApp)
+ const chave=sum.texto;
+ if(salvo===chave){msg('Já estava salvo na planilha ✓ '+zap,true);return}
+ $('send').disabled=true;msg('Salvando na planilha… '+zap,true);
+ let planilha='';
+ try{
+  const body={...sum,enviadoEm:new Date().toISOString(),nf_arquivo:cel&&nfFile?{nome:nfFile.name,tipo:nfFile.type,dados:await b64(nfFile)}:null,caixa_foto:cel&&boxImg?{nome:'etiqueta.jpg',tipo:'image/jpeg',dados:await b64(boxImg)}:null,canhoto_foto:recImg?{nome:'canhoto.jpg',tipo:'image/jpeg',dados:await b64(recImg)}:null};
+  const r=await fetch('/.netlify/functions/feishu',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json().catch(()=>({}));
+  if(r.ok)salvo=chave;
+  planilha=r.ok?'Salvo na planilha do Feishu ✓'+(j.falhas&&j.falhas.length?' (sem a foto: '+j.falhas.join(', ')+')':''):(r.status===503?'Planilha do Feishu ainda não configurada.':'Não salvou na planilha: '+(j.erro||r.status)+'.');
+ }catch(e){planilha='Não salvou na planilha (sem internet?).'}
+ $('send').disabled=false;
+ msg(planilha+' '+zap,planilha.includes('✓'));
+});
+$('copy').addEventListener('click',async()=>{calc();try{await navigator.clipboard.writeText(sum.texto);msg('Resumo copiado.',true)}catch(e){msg('Não deu para copiar: selecione o texto abaixo.')}});
+$('clear').addEventListener('click',()=>{fields.forEach(f=>f.type==='checkbox'?f.checked=false:f.value='');$('data').value=today();vendaManual=false;boxImg=null;nfFile=null;recImg=null;$('boxPrev').hidden=true;$('recPrev').hidden=true;$('recH').className='hint';$('recH').textContent='Fotografe o comprovante da maquininha. Obrigatório quando houver crédito, débito ou Pix.';$('nfH').className='hint';$('nfH').textContent='Obrigatória para celular. Vai só para a planilha, não para o WhatsApp.';$('boxH').className='hint';$('boxH').textContent='Fotografe a etiqueta branca da caixa, reta e de perto.';$('wa').hidden=true;salvo='';msg('',true);view();calc();window.scrollTo(0,0)});
+
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');fields.forEach(f=>{if(f.id in s){f.type==='checkbox'?f.checked=s[f.id]:f.value=s[f.id]}});}catch(e){}
+view();
+if(!$('data').value)$('data').value=today();
+if($('venda').value)vendaManual=true;
+$('venda').addEventListener('input',()=>{vendaManual=!!$('venda').value});
+$('fm').addEventListener('input',calc);
+$('cats').addEventListener('change',()=>{view();calc()});
+$('fm').addEventListener('submit',e=>e.preventDefault());
+calc();
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+</body>
+</html>
