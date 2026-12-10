@@ -107,9 +107,9 @@ pre{white-space:pre-wrap;background:var(--gbg);border-radius:10px;padding:14px;f
 <section>
 <h2><span class="sn">3</span>. Canhoto e venda <span>刷卡小票 · 销售信息</span></h2>
 <div class="photo">
-<label class="btn p big" for="recFile" style="margin:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span id="recLbl">Foto: canhoto da maquininha</span></label>
+<label class="btn p big" for="recFile" style="margin:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><span id="recLbl">Foto: canhoto da maquininha ou dinheiro em espécie</span></label>
 <input type="file" id="recFile" accept="image/*" capture="environment" hidden>
-<div class="hint" id="recH">Fotografe o comprovante da maquininha. Obrigatório quando houver crédito, débito ou Pix.</div>
+<div class="hint" id="recH">Fotografe o canhoto da maquininha ou o dinheiro em espécie recebido. Obrigatório em crédito, débito, Pix e dinheiro.</div>
 <img id="recPrev" alt="Foto do canhoto" hidden>
 </div>
 <div class="g2 keep" style="margin-top:12px">
@@ -149,7 +149,7 @@ pre{white-space:pre-wrap;background:var(--gbg);border-radius:10px;padding:14px;f
 <div id="msg" role="status"></div>
 <a class="btn s" id="wa" href="#" target="_blank" rel="noopener" hidden>Abrir no WhatsApp</a>
 <pre id="out"></pre>
-<p id="ver" class="hint" style="text-align:center;margin-top:18px">Versão 10/12 14:30</p>
+<p id="ver" class="hint" style="text-align:center;margin-top:18px">Versão 10/12 14:32</p>
 </fieldset>
 </form>
 </div>
@@ -351,8 +351,8 @@ $('nfFile').addEventListener('change',async e=>{
 const b64=blob=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(blob)});
 $('send').addEventListener('click',async()=>{
  calc();
- const cel=sum.celular,cartao=sum.pays.cred||sum.pays.deb||sum.pays.pix;
- const erro=[!sum.categoria&&'categoria',cel&&!boxImg&&'foto da etiqueta',cel&&!ok15(sum.imei)&&'IMEI válido',cel&&!sum.modelo&&'modelo',!cel&&!sum.modelo&&'produto vendido',!sum.venda&&'preço da venda',cel&&!sum.nf&&'nº da NF',cel&&!nfFile&&'NF anexada',cartao&&!recImg&&'foto do canhoto da maquininha',!sum.data&&'data',!sum.promotor&&'promotor(a)',!sum.totalPago&&'forma de pagamento'].filter(Boolean);
+ const cel=sum.celular,cartao=sum.pays.cred||sum.pays.deb||sum.pays.pix||sum.pays.din;
+ const erro=[!sum.categoria&&'categoria',cel&&!boxImg&&'foto da etiqueta',cel&&!ok15(sum.imei)&&'IMEI válido',cel&&!sum.modelo&&'modelo',!cel&&!sum.modelo&&'produto vendido',!sum.venda&&'preço da venda',cel&&!sum.nf&&'nº da NF',cel&&!nfFile&&'NF anexada',cartao&&!recImg&&'foto do canhoto ou do dinheiro',!sum.data&&'data',!sum.promotor&&'promotor(a)',!sum.totalPago&&'forma de pagamento'].filter(Boolean);
  if(erro.length){msg('Falta preencher: '+erro.join(', ')+'.');return}
  if(Math.abs(sum.totalPago-sum.totalVenda)>0.009){msg('O total pago não bate com o total da venda. Confira os valores.');return}
  // 1) WhatsApp primeiro: o celular só deixa compartilhar logo depois do toque no botão
@@ -388,7 +388,7 @@ $('send').addEventListener('click',async()=>{
  msg(planilha+' '+zap,planilha.includes('✓'));
 });
 $('copy').addEventListener('click',async()=>{calc();try{await navigator.clipboard.writeText(sum.texto);msg('Resumo copiado.',true)}catch(e){msg('Não deu para copiar: selecione o texto abaixo.')}});
-$('clear').addEventListener('click',()=>{fields.forEach(f=>f.type==='checkbox'?f.checked=false:f.value='');$('data').value=today();vendaManual=false;boxImg=null;nfFile=null;recImg=null;$('boxPrev').hidden=true;$('recPrev').hidden=true;$('recH').className='hint';$('recH').textContent='Fotografe o comprovante da maquininha. Obrigatório quando houver crédito, débito ou Pix.';$('nfH').className='hint';$('nfH').textContent='Obrigatória para celular. Vai só para a planilha, não para o WhatsApp.';$('boxH').className='hint';$('boxH').textContent='Fotografe a etiqueta branca da caixa, reta e de perto.';$('wa').hidden=true;salvo='';msg('',true);view();calc();window.scrollTo(0,0)});
+$('clear').addEventListener('click',()=>{fields.forEach(f=>f.type==='checkbox'?f.checked=false:f.value='');$('data').value=today();vendaManual=false;boxImg=null;nfFile=null;recImg=null;$('boxPrev').hidden=true;$('recPrev').hidden=true;$('recH').className='hint';$('recH').textContent='Fotografe o canhoto da maquininha ou o dinheiro em espécie recebido. Obrigatório em crédito, débito, Pix e dinheiro.';$('nfH').className='hint';$('nfH').textContent='Obrigatória para celular. Vai só para a planilha, não para o WhatsApp.';$('boxH').className='hint';$('boxH').textContent='Fotografe a etiqueta branca da caixa, reta e de perto.';$('wa').hidden=true;salvo='';msg('',true);view();calc();window.scrollTo(0,0)});
 
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');fields.forEach(f=>{if(f.id in s){f.type==='checkbox'?f.checked=s[f.id]:f.value=s[f.id]}});}catch(e){}
 {let um=false;CATS.forEach((c,i)=>{const x=$('cat'+i);if(x.checked){if(um)x.checked=false;um=true}})}
