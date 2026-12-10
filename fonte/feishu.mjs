@@ -148,6 +148,45 @@ export default async (req) => {
     }
     const { app, table } = cache;
     const p0 = b.pays || {}, e0 = b.ex || {};
+    if (cache.kind === 'sheet' && b.modo === 'foto') {
+      // importação de foto antiga: acha a linha da venda e põe a foto na coluna pedida
+      const aba = await abaDoMes(api, app, b.data);
+      const { sid, head, headRow } = aba;
+      const keys = head.map(h => ALIAS[h] || null);
+      const ci = keys.indexOf(b.coluna);
+      if (ci < 0) return json({ erro: 'coluna não encontrada: ' + b.coluna }, 400);
+      const last = col(Math.max(head.length, 1) - 1);
+      const rows = ((await api(`/open-apis/sheets/v2/spreadsheets/${app}/values/${sid}!A${headRow + 1}:${last}${headRow + 600}`)).valueRange || {}).values || [];
+      const ix = k => keys.indexOf(k);
+      const txt = v => Array.isArray(v) ? v.map(x => (x && x.text) || '').join('') : (v && typeof v === 'object' ? (v.text || '') : (v === null || v === undefined ? '' : String(v)));
+      const dataDe = v => {
+        if (typeof v === 'number') { const d = new Date(Math.round((v - 25569) * 864e5)); return d.toISOString().slice(0, 10); }
+        const t = txt(v).trim(); let m;
+        if ((m = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/))) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+        if ((m = t.match(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})/))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+        return t;
+      };
+      const dig = v => txt(typeof v === 'number' ? Math.round(v) : v).replace(/\D/g, '');
+      let alvo = -1;
+      if (b.imei) alvo = rows.findIndex(r => r && dig(r[ix('imei')]) === String(b.imei));
+      if (alvo < 0) {
+        const cand = [];
+        rows.forEach((r, i) => {
+          if (!r) return;
+          if (dataDe(r[ix('data')]) !== b.data) return;
+          if (b.categoria && txt(r[ix('categoria')]).trim().toLowerCase() !== b.categoria.toLowerCase()) return;
+          if (b.nf && dig(r[ix('nf')]) !== String(b.nf)) return;
+          if (!b.nf && dig(r[ix('nf')])) return;
+          if (!b.imei && dig(r[ix('imei')])) return;
+          cand.push(i);
+        });
+        alvo = cand[b.ordem || 0] ?? -1;
+      }
+      if (alvo < 0) return json({ erro: 'venda não encontrada na planilha' }, 404);
+      const n = headRow + 1 + alvo, c = col(ci) + n;
+      await api(`/open-apis/sheets/v2/spreadsheets/${app}/values_image`, { method: 'POST', body: JSON.stringify({ range: `${sid}!${c}:${c}`, image: Array.from(bytes(b.foto.dados)), name: b.foto.nome || 'foto.jpg' }) });
+      return json({ ok: true, aba: aba.titulo, celula: c });
+    }
     if (cache.kind === 'sheet') {
       const aba = await abaDoMes(api, app, b.data);
       const { sid, head, headRow, dateCol } = aba;

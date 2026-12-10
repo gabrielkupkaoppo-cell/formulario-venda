@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Importar fotos antigas – Formulário de Venda</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f6f5;color:#14231b}
+.w{max-width:860px;margin:0 auto;padding:24px 16px 60px}
+h1{margin:0 0 4px;font-size:24px;color:#0b6b3a}
+p{margin:6px 0}
+.card{background:#fff;border:1px solid #d9e2dc;border-radius:14px;padding:18px;margin-top:16px}
+label.btn,button{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:12px;border:0;font:700 15px system-ui;cursor:pointer}
+label.btn{background:#e8f1ec;color:#0b6b3a;border:1.5px dashed #0b6b3a}
+button{background:#0b6b3a;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
+th,td{padding:6px 8px;border-bottom:1px solid #e3e9e5;text-align:left;vertical-align:middle}
+th{background:#f0f4f1;font-weight:600}
+td img{width:46px;height:46px;object-fit:cover;border-radius:6px;display:block}
+.ok{color:#0b6b3a;font-weight:600}.bad{color:#b42318;font-weight:600}.mut{color:#5b6b62}
+#msg{margin-top:12px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>Importar fotos antigas para o Feishu</h1>
+<p class="mut">Para as vendas que foram lançadas na planilha manual (Excel). Coluna A do Excel (foto do formulário) → <b>Foto da NF</b>; coluna B (etiqueta/canhoto) → <b>Foto da Caixa</b>.</p>
+<p class="mut">Antes: cole os dados das vendas na aba do mês no Feishu (DATA DA VENDA, NF, IMEI…). As fotos são encaixadas pela linha de cada venda.</p>
+
+<div class="card">
+<label class="btn" for="arq">Escolher a planilha do Excel (.xlsx)</label>
+<input type="file" id="arq" accept=".xlsx" hidden>
+<span id="nome" class="mut" style="margin-left:10px"></span>
+<div id="lista"></div>
+<div style="margin-top:14px"><button id="ir" disabled>Importar fotos</button></div>
+<div id="msg"></div>
+</div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+let itens=[];
+const COLS={A:{coluna:'foto:nf',nome:'Foto da NF'},B:{coluna:'foto:caixa',nome:'Foto da Caixa'}};
+const attr=(el,n)=>el.getAttribute(n);
+function serialParaISO(v){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10)}
+async function lerXlsx(file){
+ const z=await JSZip.loadAsync(file),P=new DOMParser();
+ const xml=async p=>{const f=z.file(p);return f?P.parseFromString(await f.async('string'),'application/xml'):null};
+ const sst=await xml('xl/sharedStrings.xml');
+ const strs=sst?[...sst.getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join('')):[];
+ // imagens dentro da célula (Excel "imagem na célula")
+ const meta=await xml('xl/metadata.xml');
+ const fut=meta?[...meta.getElementsByTagNameNS('*','rvb')].map(e=>+attr(e,'i')):[];
+ const vmb=[];if(meta){const vmEl=meta.getElementsByTagName('valueMetadata')[0];if(vmEl)[...vmEl.getElementsByTagName('rc')].forEach(rc=>vmb.push(+attr(rc,'v')))}
+ const rvx=await xml('xl/richData/rdrichvalue.xml');
+ const rv=rvx?[...rvx.getElementsByTagName('rv')].map(r=>+r.getElementsByTagName('v')[0].textContent):[];
+ const rvr=await xml('xl/richData/richValueRel.xml');
+ const rel=rvr?[...rvr.getElementsByTagName('rel')].map(r=>r.getAttribute('r:id')||[...r.attributes].find(a=>a.name.endsWith(':id')).value):[];
+ const rr=await xml('xl/richData/_rels/richValueRel.xml.rels');
+ const rels={};if(rr)[...rr.getElementsByTagName('Relationship')].forEach(r=>rels[attr(r,'Id')]=attr(r,'Target').replace('../','xl/'));
+ const sh=await xml('xl/worksheets/sheet1.xml');
+ const linhas={};
+ for(const c of sh.getElementsByTagName('c')){
+  const ref=attr(c,'r'),m=ref.match(/^([A-Z]+)(\d+)$/);if(!m)continue;
+  const L=m[1],n=+m[2];(linhas[n]=linhas[n]||{});
+  const vm=attr(c,'vm');
+  if(vm&&(L==='A'||L==='B')){try{const fi=fut[vmb[+vm-1]];linhas[n][L+'img']=rels[rel[rv[fi]]]}catch(e){}continue}
+  const v=c.getElementsByTagName('v')[0];if(!v)continue;
+  let val=v.textContent;if(attr(c,'t')==='s')val=strs[+val];else if(attr(c,'t')!=='str'&&attr(c,'t')!=='e'&&val!==''&&!isNaN(val))val=+val;
+  linhas[n][L]=val;
+ }
+ const out=[],cont={};
+ for(const n of Object.keys(linhas).map(Number).sort((a,b)=>a-b)){
+  const r=linhas[n];if(typeof r.C!=='number'||r.C<40000)continue;
+  const data=serialParaISO(r.C);
+  const cat=String(r.D||'').toLowerCase().startsWith('cel')?'Celular':String(r.E||r.D||'');
+  let imei=String(r.G??'').replace(/\.0+$/,'').replace(/\D/g,'');if(imei.length!==15)imei='';
+  const nf=String(r.J??'').replace(/\.0+$/,'').replace(/\D/g,'');
+  let ordem=0;if(!imei){const k=data+'|'+cat+'|'+nf;ordem=cont[k]||0;cont[k]=ordem+1}
+  for(const L of ['A','B']){const img=r[L+'img'];if(img)out.push({linha:n,data,cat,imei,nf,ordem,L,arquivo:img,zip:z})}
+ }
+ return out;
+}
+async function reduzir(blob){
+ const bmp=await createImageBitmap(blob),k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+ const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+ const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));
+ const s=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(b)});
+ return {dados:s,url:c.toDataURL('image/jpeg',.4)};
+}
+$('arq').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;$('nome').textContent=f.name;$('msg').textContent='Lendo a planilha…';
+ try{
+  itens=await lerXlsx(f);
+  for(const it of itens){const b=await it.zip.file(it.arquivo).async('blob');Object.assign(it,await reduzir(b))}
+  $('lista').innerHTML=`<table><thead><tr><th>Linha</th><th>Foto</th><th>Data</th><th>Venda</th><th>Vai para</th><th>Situação</th></tr></thead><tbody>${itens.map((it,i)=>`<tr><td>${it.linha}</td><td><img src="${it.url}" alt=""></td><td>${it.data.split('-').reverse().join('/')}</td><td>${it.cat}${it.nf?' · NF '+it.nf:''}${it.imei?'<br><span class="mut">'+it.imei+'</span>':''}</td><td>${COLS[it.L].nome}</td><td id="st${i}" class="mut">pronta</td></tr>`).join('')}</tbody></table>`;
+  $('msg').textContent=itens.length?`${itens.length} fotos encontradas.`:'Não achei fotos dentro das células das colunas A e B.';
+  $('ir').disabled=!itens.length;
+ }catch(err){$('msg').textContent='Não consegui ler essa planilha: '+err.message}
+});
+$('ir').addEventListener('click',async()=>{
+ $('ir').disabled=true;let ok=0,erro=0;
+ for(let i=0;i<itens.length;i++){
+  const it=itens[i],st=$('st'+i);st.className='mut';st.textContent='enviando…';
+  try{
+   const r=await fetch('/api/feishu',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modo:'foto',data:it.data,imei:it.imei,nf:it.nf,categoria:it.cat,ordem:it.ordem,coluna:COLS[it.L].coluna,foto:{nome:`linha${it.linha}${it.L}.jpg`,tipo:'image/jpeg',dados:it.dados}})});
+   const j=await r.json().catch(()=>({}));
+   if(r.ok){ok++;st.className='ok';st.textContent='✓ '+(j.aba||'')+' '+(j.celula||'')}else{erro++;st.className='bad';st.textContent=j.erro||('erro '+r.status)}
+  }catch(e){erro++;st.className='bad';st.textContent='sem conexão'}
+  $('msg').textContent=`Enviando… ${ok+erro} de ${itens.length}`;
+ }
+ $('msg').textContent=`Pronto: ${ok} fotos importadas`+(erro?`, ${erro} com erro (veja a coluna Situação).`:'.');
+ $('ir').disabled=false;
+});
+}
+</script>
+</body>
+</html>
