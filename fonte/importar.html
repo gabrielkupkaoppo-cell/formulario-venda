@@ -35,7 +35,7 @@ td img{width:46px;height:46px;object-fit:cover;border-radius:6px;display:block}
 <input type="file" id="arq" accept=".xlsx" hidden>
 <span id="nome" class="mut" style="margin-left:10px"></span>
 <div id="lista"></div>
-<div style="margin-top:14px"><button id="ir" disabled>Importar fotos</button></div>
+<div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap"><button id="ir" disabled>Importar fotos</button><button id="alt" type="button" style="background:#fff;color:#0b6b3a;border:1.5px solid #0b6b3a">Diminuir a altura das linhas (dezembro)</button></div>
 <div id="msg"></div>
 </div>
 </div>
@@ -100,6 +100,12 @@ $('arq').addEventListener('change',async e=>{
   $('msg').textContent=itens.length?`${itens.length} fotos encontradas.`:'Não achei fotos dentro das células das colunas A e B.';
   $('ir').disabled=!itens.length;
  }catch(err){$('msg').textContent='Não consegui ler essa planilha: '+err.message}
+});
+$('alt').addEventListener('click',async()=>{
+ $('alt').disabled=true;$('msg').textContent='Ajustando a altura das linhas…';
+ try{const r=await fetch('/api/feishu',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modo:'altura',data:(itens[0]&&itens[0].data)||new Date().toISOString().slice(0,10)})});const j=await r.json().catch(()=>({}));
+  $('msg').textContent=r.ok?`Pronto: ${j.linhas} linhas da aba ${j.aba} com altura menor.`:'Não deu: '+(j.erro||r.status)}catch(e){$('msg').textContent='Sem conexão.'}
+ $('alt').disabled=false;
 });
 $('ir').addEventListener('click',async()=>{
  $('ir').disabled=true;let ok=0,erro=0;

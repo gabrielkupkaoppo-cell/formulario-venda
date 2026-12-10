@@ -37,6 +37,8 @@ A('iot_n', 'IoT', 'IoT produto', 'Produto IoT'); A('iot_v', 'IoT valor', 'Valor 
 A('ace_n', 'Acessório', 'Acessórios', 'Acessório produto'); A('ace_v', 'Acessório valor', 'Acessórios valor', 'Valor acessório');
 A('capa_n', 'Capa', 'Capa modelo'); A('capa_v', 'Capa valor', 'Valor capa');
 A('total', 'Total pago', 'Total'); A('resumo', 'Resumo', 'Observação', 'Obs');
+const ALTURA = 80; // altura das linhas com foto (px)
+const altura = (api, app, sid, de, ate) => api(`/open-apis/sheets/v2/spreadsheets/${app}/dimension_range`, { method: 'PUT', body: JSON.stringify({ dimension: { sheetId: sid, majorDimension: 'ROWS', startIndex: de, endIndex: ate }, dimensionProperties: { fixedSize: ALTURA } }) }).catch(() => {});
 const MES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 const ehCab = r => (r || []).some(c => ['DATA DA VENDA', 'IMEI', 'IMEI 1'].includes(norm(c)));
 async function lerCab(api, app, sid) {
@@ -148,6 +150,14 @@ export default async (req) => {
     }
     const { app, table } = cache;
     const p0 = b.pays || {}, e0 = b.ex || {};
+    if (cache.kind === 'sheet' && b.modo === 'altura') {
+      const aba = await abaDoMes(api, app, b.data);
+      const cd = col(aba.dateCol);
+      const v = ((await api(`/open-apis/sheets/v2/spreadsheets/${app}/values/${aba.sid}!${cd}${aba.headRow + 1}:${cd}${aba.headRow + 3000}`)).valueRange || {}).values || [];
+      let ult = 0; v.forEach((r, i) => { if (r && r[0] !== null && r[0] !== '') ult = i + 1; });
+      if (ult) await altura(api, app, aba.sid, aba.headRow + 1, aba.headRow + ult);
+      return json({ ok: true, aba: aba.titulo, linhas: ult });
+    }
     if (cache.kind === 'sheet' && b.modo === 'foto') {
       // importação de foto antiga: acha a linha da venda e põe a foto na coluna pedida
       const aba = await abaDoMes(api, app, b.data);
@@ -185,6 +195,7 @@ export default async (req) => {
       if (alvo < 0) return json({ erro: 'venda não encontrada na planilha' }, 404);
       const n = headRow + 1 + alvo, c = col(ci) + n;
       await api(`/open-apis/sheets/v2/spreadsheets/${app}/values_image`, { method: 'POST', body: JSON.stringify({ range: `${sid}!${c}:${c}`, image: Array.from(bytes(b.foto.dados)), name: b.foto.nome || 'foto.jpg' }) });
+      await altura(api, app, sid, n, n);
       return json({ ok: true, aba: aba.titulo, celula: c });
     }
     if (cache.kind === 'sheet') {
@@ -224,6 +235,7 @@ export default async (req) => {
         try { await api(`/open-apis/sheets/v2/spreadsheets/${app}/values_image`, { method: 'POST', body: JSON.stringify({ range: `${sid}!${c}:${c}`, image: [...Buffer.from(f.dados, 'base64')], name: f.nome || 'foto.jpg' }) }); }
         catch (err) { falhas.push(k.slice(5)); }
       }
+      await altura(api, app, sid, n, n);
       return json({ ok: true, aba: aba.titulo, linha: n, falhas });
     }
 
