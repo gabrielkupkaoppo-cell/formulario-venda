@@ -78,7 +78,7 @@ pre{white-space:pre-wrap;background:var(--gbg);border-radius:10px;padding:14px;f
 
 <section>
 <h2>1. Categoria <span>品类</span></h2>
-<p class="hint" style="margin:-4px 0 10px">Marque o que foi vendido. Celular pede a foto da etiqueta e a NF.</p>
+<p class="hint" style="margin:-4px 0 10px">Marque <b>uma</b> categoria por venda. Celular pede a foto da etiqueta e a NF.</p>
 <div class="chips" id="cats"></div>
 </section>
 
@@ -135,7 +135,7 @@ pre{white-space:pre-wrap;background:var(--gbg);border-radius:10px;padding:14px;f
 <div class="pay" id="pays"></div>
 </section>
 
-<section id="secExt">
+<section id="secExt" hidden>
 <h2>IoT · Acessórios · Capa <span>智能产品 · 配件 · 手机壳</span></h2>
 <div class="g3" id="extras"></div>
 </section>
@@ -149,7 +149,7 @@ pre{white-space:pre-wrap;background:var(--gbg);border-radius:10px;padding:14px;f
 <div id="msg" role="status"></div>
 <a class="btn s" id="wa" href="#" target="_blank" rel="noopener" hidden>Abrir no WhatsApp</a>
 <pre id="out"></pre>
-<p id="ver" class="hint" style="text-align:center;margin-top:18px">Versão 09/12 11:49</p>
+<p id="ver" class="hint" style="text-align:center;margin-top:18px">Versão 10/12 14:30</p>
 </fieldset>
 </form>
 </div>
@@ -183,7 +183,7 @@ const KEY='formVendaLoja.v3';
 let vendaManual=false,boxImg=null,nfFile=null,recImg=null,sum={},salvo='';
 const msg=(t,ok)=>{$('msg').textContent=t;$('msg').style.color=ok?'var(--g)':'var(--bad)'};
 const isCel=()=>$('cat0').checked;
-function view(){const any=CATS.some((c,i)=>$('cat'+i).checked),cel=isCel();$('rest').disabled=!any;$('secCel').hidden=!cel;$('secVal').hidden=!any;$('secExt').hidden=!cel;$('prodF').hidden=cel;$('valT').innerHTML=cel?'Valores do celular <span>手机价格</span>':'Valores da venda <span>销售价格</span>';$('send').textContent=any?'Enviar venda':'Marque a categoria acima';$('send').disabled=!any;document.querySelector('.sn').textContent=cel?'3':'2'}
+function view(){const any=CATS.some((c,i)=>$('cat'+i).checked),cel=isCel();$('rest').disabled=!any;$('secCel').hidden=!cel;$('secVal').hidden=!any;$('secExt').hidden=true;$('prodF').hidden=cel;$('valT').innerHTML=cel?'Valores do celular <span>手机价格</span>':'Valores da venda <span>销售价格</span>';$('send').textContent=any?'Enviar venda':'Marque a categoria acima';$('send').disabled=!any;document.querySelector('.sn').textContent=cel?'3':'2'}
 
 function calc(){
  const imei=$('imei').value.replace(/\D/g,'');$('imei').value=imei;
@@ -199,19 +199,18 @@ function calc(){
  const vh=$('vendaH');
  if(vr&&Math.abs(vr-ds-vd)>0.009){vh.className='hint bad';vh.textContent=`Atenção: varejo − desconto = ${brl(vr-ds)}, diferente do preço da venda.`}else{vh.className='hint';vh.textContent=''}
  const pay=PAYS.reduce((s,[k])=>s+num($('p_'+k).value),0);
- const ext=cel?EXT.reduce((s,[k])=>s+num($('e_'+k+'_v').value),0):0;
+ const ext=0;
  const total=vd+ext,dif=pay-total;
- $('tot').innerHTML=`<div><span>${cel?'Celular':'Produto'}</span><strong>${brl(vd)}</strong></div>${cel?`<div><span>IoT / acessórios / capa</span><strong>${brl(ext)}</strong></div>`:''}<div><span><b>Total da venda</b></span><strong>${brl(total)}</strong></div><div><span><b>Total pago</b> <span class="cn">付款合计</span></span><strong>${brl(pay)}</strong></div>`+
+ $('tot').innerHTML=`<div><span>${cel?'Celular':'Produto'}</span><strong>${brl(vd)}</strong></div><div><span><b>Total da venda</b></span><strong>${brl(total)}</strong></div><div><span><b>Total pago</b> <span class="cn">付款合计</span></span><strong>${brl(pay)}</strong></div>`+
  (pay||total?`<div class="hint ${Math.abs(dif)<0.01?'ok':'bad'}">${Math.abs(dif)<0.01?'Pagamentos batem com o total ✓':(dif>0?'Pago a mais: ':'Falta pagar: ')+brl(Math.abs(dif))}</div>`:'');
  const cats=CATS.map((c,i)=>$('cat'+i).checked?c[0]:null).filter(Boolean);
  const d=$('data').value?$('data').value.split('-').reverse().join('/'):'';
  const pays={};PAYS.forEach(([k])=>pays[k]=num($('p_'+k).value));
- const ex={};EXT.forEach(([k])=>ex[k]={n:'',v:0});if(cel)EXT.forEach(([k])=>ex[k]={n:$('e_'+k+'_n').value.trim(),v:num($('e_'+k+'_v').value)});
+ const ex={};EXT.forEach(([k])=>ex[k]={n:'',v:0});
  sum={celular:cel,data:$('data').value,nf:cel?$('nf').value.trim():'',promotor:$('prom').value.trim(),modelo:cel?$('mod').value.trim():$('prod').value.trim(),cor:cel?$('cor').value.trim():'',imei:cel?imei:'',categoria:cats.join(', '),varejo:vr,desconto:ds,venda:vd,pays,parcelas:parseInt($('parc').value)||0,ex,totalPago:pay,totalVenda:total};
  const L=cel?['VENDA – LOJA',`Data: ${d}`,`NF: ${sum.nf}`,`Categoria: ${sum.categoria}`,`Promotor(a): ${sum.promotor}`,`Modelo: ${sum.modelo} · Cor: ${sum.cor}`,`IMEI 1: ${imei}`,`Preço de varejo: ${brl(vr)}`,`Desconto: ${brl(ds)}`,`Preço da venda: ${brl(vd)}`,'PAGAMENTO:']
   :['VENDA – LOJA',`Data: ${d}`,`Categoria: ${sum.categoria}`,`Promotor(a): ${sum.promotor}`,`Produto: ${sum.modelo}`,`Preço de varejo: ${brl(vr)}`,`Desconto: ${brl(ds)}`,`Preço da venda: ${brl(vd)}`,'PAGAMENTO:'];
  PAYS.forEach(([k,p])=>{if(pays[k])L.push(`- ${p}: ${brl(pays[k])}`+(k==='cred'&&sum.parcelas?` em ${sum.parcelas}x`:''))});
- if(cel)EXT.forEach(([k,p])=>{if(ex[k].v||ex[k].n)L.push(`${p}: ${ex[k].n} ${brl(ex[k].v)}`)});
  L.push(`TOTAL PAGO: ${brl(pay)}`);
  sum.texto=L.join('\n');$('out').textContent=sum.texto;
  try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(fields.map(f=>[f.id,f.type==='checkbox'?f.checked:f.value]))))}catch(e){}
@@ -392,12 +391,16 @@ $('copy').addEventListener('click',async()=>{calc();try{await navigator.clipboar
 $('clear').addEventListener('click',()=>{fields.forEach(f=>f.type==='checkbox'?f.checked=false:f.value='');$('data').value=today();vendaManual=false;boxImg=null;nfFile=null;recImg=null;$('boxPrev').hidden=true;$('recPrev').hidden=true;$('recH').className='hint';$('recH').textContent='Fotografe o comprovante da maquininha. Obrigatório quando houver crédito, débito ou Pix.';$('nfH').className='hint';$('nfH').textContent='Obrigatória para celular. Vai só para a planilha, não para o WhatsApp.';$('boxH').className='hint';$('boxH').textContent='Fotografe a etiqueta branca da caixa, reta e de perto.';$('wa').hidden=true;salvo='';msg('',true);view();calc();window.scrollTo(0,0)});
 
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');fields.forEach(f=>{if(f.id in s){f.type==='checkbox'?f.checked=s[f.id]:f.value=s[f.id]}});}catch(e){}
+{let um=false;CATS.forEach((c,i)=>{const x=$('cat'+i);if(x.checked){if(um)x.checked=false;um=true}})}
 view();
 if(!$('data').value)$('data').value=today();
 if($('venda').value)vendaManual=true;
 $('venda').addEventListener('input',()=>{vendaManual=!!$('venda').value});
 $('fm').addEventListener('input',calc);
-$('cats').addEventListener('change',()=>{view();calc()});
+$('cats').addEventListener('change',e=>{
+ // só uma categoria por venda
+ if(e.target.checked)CATS.forEach((c,i)=>{const x=$('cat'+i);if(x!==e.target)x.checked=false});
+ view();calc()});
 $('fm').addEventListener('submit',e=>e.preventDefault());
 calc();
 }
