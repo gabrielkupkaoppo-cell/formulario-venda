@@ -65,7 +65,7 @@ pre{white-space:pre-wrap;background:var(--gbg);border-radius:10px;padding:14px;f
 #camB{position:absolute;left:0;right:0;bottom:max(24px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 20px}
 #camShot{width:78px;height:78px;border-radius:50%;border:5px solid #fff;background:#4cc48a;box-shadow:0 0 0 3px rgba(0,0,0,.35)}
 #camShot:active{transform:scale(.94)}
-#camAlt,#camGal{color:#fff;font:600 14px Inter,sans-serif;text-decoration:underline;min-height:44px;display:flex;align-items:center}
+#camAlt{color:#fff;font:600 14px Inter,sans-serif;text-decoration:underline;min-height:44px;display:flex;align-items:center}
 
 #msg{min-height:22px;font-weight:700;margin-top:10px}
 @media(max-width:560px){.g3,.g2{grid-template-columns:minmax(0,1fr)}.g2.keep{grid-template-columns:repeat(2,minmax(0,1fr))}.pay{grid-template-columns:90px minmax(0,1fr)}}
@@ -87,9 +87,8 @@ pre{white-space:pre-wrap;background:var(--gbg);border-radius:10px;padding:14px;f
 <h2>2. Celular <span>手机</span></h2>
 <div class="photo">
 <button type="button" class="btn p big" id="boxBtn" style="margin:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto 1: etiqueta do celular</button>
-<div style="display:flex;gap:18px;flex-wrap:wrap"><label class="link" for="boxFile" style="display:inline-flex;align-items:center">Câmera normal do celular</label><label class="link" for="boxGal" style="display:inline-flex;align-items:center">Escolher foto da galeria</label></div>
+<label class="link" for="boxFile" style="display:inline-flex;align-items:center">Câmera normal do celular</label>
 <input type="file" id="boxFile" accept="image/*" capture="environment" hidden>
-<input type="file" id="boxGal" accept="image/*" hidden>
 <div class="hint" id="boxH">Chegue perto: a etiqueta branca deve ocupar a tela toda, reta, com foco e sem reflexo. O sistema preenche modelo, cor e IMEI sozinho.</div>
 <img id="boxPrev" alt="Foto da etiqueta" hidden>
 </div>
@@ -150,7 +149,7 @@ pre{white-space:pre-wrap;background:var(--gbg);border-radius:10px;padding:14px;f
 <div id="msg" role="status"></div>
 <a class="btn s" id="wa" href="#" target="_blank" rel="noopener" hidden>Abrir no WhatsApp</a>
 <pre id="out"></pre>
-<p id="ver" class="hint" style="text-align:center;margin-top:18px">Versão 10/12 16:20</p>
+<p id="ver" class="hint" style="text-align:center;margin-top:18px">Versão 10/12 18:00</p>
 </fieldset>
 </form>
 </div>
@@ -159,7 +158,7 @@ pre{white-space:pre-wrap;background:var(--gbg);border-radius:10px;padding:14px;f
 <div id="camF"><i></i><i></i><i></i><i></i></div>
 <p id="camT">Encaixe a <b>etiqueta branca</b> dentro do quadro<br><span>Chegue perto até os números ficarem nítidos</span></p>
 <button type="button" id="camX" aria-label="Fechar">✕</button>
-<div id="camB"><label for="boxFile" id="camAlt">Câmera normal</label><button type="button" id="camShot" aria-label="Tirar foto"></button><label for="boxGal" id="camGal" style="justify-self:end">Galeria</label></div>
+<div id="camB"><label for="boxFile" id="camAlt">Câmera normal</label><button type="button" id="camShot" aria-label="Tirar foto"></button><span></span></div>
 </div>
 <script>
 {
@@ -285,7 +284,6 @@ const abrirFoto=async e=>{
  try{await processar(await createImageBitmap(f))}catch(err){$('boxH').className='hint bad';$('boxH').textContent='Não consegui abrir a foto. Tente de novo.'}
 };
 $('boxFile').addEventListener('change',abrirFoto);
-$('boxGal').addEventListener('change',abrirFoto);
 async function processar(bmp){
  const h=$('boxH');h.className='hint';h.textContent='Lendo a etiqueta… na primeira vez leva uns 15 segundos.';
  try{
