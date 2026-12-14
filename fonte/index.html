@@ -144,13 +144,14 @@ pre{white-space:pre-wrap;background:var(--gbg);border-radius:10px;padding:14px;f
 <div class="tot" id="tot"></div>
 <div class="btns">
 <button type="button" class="btn p big" id="send">Enviar venda</button>
+<button type="button" class="btn p big" id="zapBtn" hidden style="background:#1f9e55">Mandar no WhatsApp</button>
 <button type="button" class="btn s" id="copy">Copiar resumo</button>
 <button type="button" class="btn s" id="clear">Nova venda</button>
 </div>
 <div id="msg" role="status"></div>
 <a class="btn s" id="wa" href="#" target="_blank" rel="noopener" hidden>Abrir no WhatsApp</a>
 <pre id="out"></pre>
-<p id="ver" class="hint" style="text-align:center;margin-top:18px">Versão 14/12 09:50</p>
+<p id="ver" class="hint" style="text-align:center;margin-top:18px">Versão 14/12 10:00</p>
 </fieldset>
 </form>
 </div>
@@ -357,43 +358,50 @@ $('send').addEventListener('click',async()=>{
  const erro=[!sum.categoria&&'categoria',cel&&!boxImg&&'foto da etiqueta',cel&&!ok15(sum.imei)&&'IMEI válido',cel&&!sum.modelo&&'modelo',!cel&&!sum.modelo&&'produto vendido',!sum.venda&&'preço da venda',cel&&!sum.nf&&'nº da NF',cel&&!nfFile&&'NF anexada',cartao&&!recImg&&'foto do canhoto ou do dinheiro',!sum.data&&'data',!sum.promotor&&'promotor(a)',!sum.totalPago&&'forma de pagamento'].filter(Boolean);
  if(erro.length){msg('Falta preencher: '+erro.join(', ')+'.');return}
  if(Math.abs(sum.totalPago-sum.totalVenda)>0.009){msg('O total pago não bate com o total da venda. Confira os valores.');return}
- // 1) a planilha começa a ser enviada JÁ, antes do WhatsApp abrir (se o vendedor não voltar para a página, a venda não se perde)
+ // 1) primeiro a planilha do Feishu; 2) depois o WhatsApp (automático quando o celular deixa)
  const chave=sum.texto;
- let envio=null;
- if(salvo!==chave){
-  salvo=chave;
+ $('send').disabled=true;$('zapBtn').hidden=true;
+ let planilha='';
+ if(salvo===chave){planilha='Já estava salvo na planilha ✓'}
+ else{
+  msg('Salvando na planilha do Feishu…',true);
   const corpo={...sum,id:Date.now()+'-'+Math.random().toString(36).slice(2,7),enviadoEm:new Date().toISOString()};
-  const fNF=cel&&nfFile,fBox=cel&&boxImg,fRec=recImg;
-  envio=(async()=>{
-   corpo.nf_arquivo=fNF?{nome:fNF.name,tipo:fNF.type,dados:await b64(fNF)}:null;
-   corpo.caixa_foto=fBox?{nome:'etiqueta.jpg',tipo:'image/jpeg',dados:await b64(fBox)}:null;
-   corpo.canhoto_foto=fRec?{nome:'canhoto.jpg',tipo:'image/jpeg',dados:await b64(fRec)}:null;
-   await fila.por(corpo);
-   return enviarDaFila(corpo);
-  })();
+  corpo.nf_arquivo=cel&&nfFile?{nome:nfFile.name,tipo:nfFile.type,dados:await b64(nfFile)}:null;
+  corpo.caixa_foto=cel&&boxImg?{nome:'etiqueta.jpg',tipo:'image/jpeg',dados:await b64(boxImg)}:null;
+  corpo.canhoto_foto=recImg?{nome:'canhoto.jpg',tipo:'image/jpeg',dados:await b64(recImg)}:null;
+  await fila.por(corpo);salvo=chave;
+  const r=await Promise.race([enviarDaFila(corpo),new Promise(ok=>setTimeout(()=>ok({ok:false,texto:'A planilha está demorando: a venda ficou guardada neste celular e termina de ir sozinha.'}),25000))]);
+  planilha=r.texto;
  }
- // 2) WhatsApp: o celular só deixa compartilhar logo depois do toque no botão
+ $('send').disabled=false;
+ // prepara o WhatsApp
  const fotos=[cel&&boxImg&&new File([boxImg],'etiqueta.jpg',{type:'image/jpeg'}),recImg&&new File([recImg],'canhoto.jpg',{type:'image/jpeg'})].filter(Boolean);
- const quais=fotos.map(f=>f.name==='etiqueta.jpg'?'etiqueta':'canhoto').join(' e ');
+ zapPend={texto:sum.texto,fotos,planilha};
  try{navigator.clipboard&&navigator.clipboard.writeText(sum.texto).catch(()=>{})}catch(e){}
  $('wa').href='https://wa.me/?text='+encodeURIComponent(sum.texto);
- let zap='';
- try{
-  if(fotos.length&&navigator.canShare&&navigator.canShare({files:fotos,text:sum.texto}))await navigator.share({text:sum.texto,files:fotos});
-  else if(fotos.length&&navigator.canShare&&navigator.canShare({files:fotos}))await navigator.share({files:fotos});
-  else if(navigator.share&&!fotos.length)await navigator.share({text:sum.texto});
-  else throw new Error('sem share');
-  zap=`WhatsApp: resumo e ${fotos.length>1?'fotos':'foto'}${quais?' ('+quais+')':''} enviados. Se o texto não apareceu na conversa, ele já está copiado: segure no campo de mensagem e cole, ou toque em "Abrir no WhatsApp".`;
-  $('wa').hidden=false;
- }catch(e){
-  $('wa').hidden=false;
-  zap=e.name==='AbortError'?'Envio ao WhatsApp cancelado. Toque em "Enviar venda" de novo quando quiser.':(fotos.length?`Toque em "Abrir no WhatsApp" e anexe a foto (${quais}). O texto já está copiado.`:'Toque em "Abrir no WhatsApp".');
- }
- if(!envio){msg('Já está salvo (ou na fila) da planilha ✓ '+zap,true);return}
- msg('Salvando na planilha… '+zap,true);
- const r=await envio;
- msg(r.texto+' '+zap,r.ok);
+ await compartilhar(true);
 });
+let zapPend=null;
+async function compartilhar(auto){
+ const z=zapPend;if(!z)return;
+ const quais=z.fotos.map(f=>f.name==='etiqueta.jpg'?'etiqueta':'canhoto').join(' e ');
+ const ok=z.planilha.includes('✓');
+ try{
+  if(z.fotos.length&&navigator.canShare&&navigator.canShare({files:z.fotos,text:z.texto}))await navigator.share({text:z.texto,files:z.fotos});
+  else if(z.fotos.length&&navigator.canShare&&navigator.canShare({files:z.fotos}))await navigator.share({files:z.fotos});
+  else if(navigator.share&&!z.fotos.length)await navigator.share({text:z.texto});
+  else throw Object.assign(new Error('sem share'),{name:'SemShare'});
+  $('zapBtn').hidden=true;$('wa').hidden=false;
+  msg(z.planilha+` WhatsApp: resumo e ${z.fotos.length>1?'fotos':'foto'}${quais?' ('+quais+')':''} enviados. Se o texto não apareceu na conversa, ele já está copiado: segure no campo de mensagem e cole.`,ok);
+ }catch(e){
+  if(e.name==='AbortError'){$('zapBtn').hidden=false;msg(z.planilha+' Envio ao WhatsApp cancelado: toque em "Mandar no WhatsApp" quando quiser.',ok);return}
+  if(e.name==='SemShare'){$('wa').hidden=false;msg(z.planilha+(z.fotos.length?` Toque em "Abrir no WhatsApp" e anexe a foto (${quais}). O texto já está copiado.`:' Toque em "Abrir no WhatsApp".'),ok);return}
+  // o celular não deixou abrir sozinho (passou tempo demais desde o toque): pede mais um toque
+  $('zapBtn').hidden=false;$('zapBtn').scrollIntoView({block:'center',behavior:'smooth'});
+  msg(z.planilha+' Agora toque em "Mandar no WhatsApp".',ok);
+ }
+}
+$('zapBtn').addEventListener('click',()=>compartilhar(false));
 
 /* ---- fila de envio para a planilha (fica guardada no celular até o Feishu confirmar) ---- */
 const fila=(()=>{
@@ -426,7 +434,7 @@ window.addEventListener('online',processarFila);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')processarFila()});
 setTimeout(processarFila,1500);
 $('copy').addEventListener('click',async()=>{calc();try{await navigator.clipboard.writeText(sum.texto);msg('Resumo copiado.',true)}catch(e){msg('Não deu para copiar: selecione o texto abaixo.')}});
-$('clear').addEventListener('click',()=>{fields.forEach(f=>f.type==='checkbox'?f.checked=false:f.value='');$('data').value=today();vendaManual=false;boxImg=null;nfFile=null;recImg=null;$('boxPrev').hidden=true;$('recPrev').hidden=true;$('recH').className='hint';$('recH').textContent='Fotografe o canhoto da maquininha ou o dinheiro em espécie recebido. Obrigatório em crédito, débito, Pix e dinheiro.';$('nfH').className='hint';$('nfH').textContent='Obrigatória para celular. Vai só para a planilha, não para o WhatsApp.';$('boxH').className='hint';$('boxH').textContent='Fotografe a etiqueta branca da caixa, reta e de perto.';$('wa').hidden=true;salvo='';msg('',true);view();calc();window.scrollTo(0,0)});
+$('clear').addEventListener('click',()=>{fields.forEach(f=>f.type==='checkbox'?f.checked=false:f.value='');$('data').value=today();vendaManual=false;boxImg=null;nfFile=null;recImg=null;$('boxPrev').hidden=true;$('recPrev').hidden=true;$('recH').className='hint';$('recH').textContent='Fotografe o canhoto da maquininha ou o dinheiro em espécie recebido. Obrigatório em crédito, débito, Pix e dinheiro.';$('nfH').className='hint';$('nfH').textContent='Obrigatória para celular. Vai só para a planilha, não para o WhatsApp.';$('boxH').className='hint';$('boxH').textContent='Fotografe a etiqueta branca da caixa, reta e de perto.';$('wa').hidden=true;$('zapBtn').hidden=true;zapPend=null;salvo='';msg('',true);view();calc();window.scrollTo(0,0)});
 
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');fields.forEach(f=>{if(f.id in s&&f.id!=='data'){f.type==='checkbox'?f.checked=s[f.id]:f.value=s[f.id]}});}catch(e){}
 {let um=false;CATS.forEach((c,i)=>{const x=$('cat'+i);if(x.checked){if(um)x.checked=false;um=true}})}
