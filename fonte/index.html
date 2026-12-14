@@ -150,7 +150,7 @@ pre{white-space:pre-wrap;background:var(--gbg);border-radius:10px;padding:14px;f
 <div id="msg" role="status"></div>
 <a class="btn s" id="wa" href="#" target="_blank" rel="noopener" hidden>Abrir no WhatsApp</a>
 <pre id="out"></pre>
-<p id="ver" class="hint" style="text-align:center;margin-top:18px">Versão 14/12 09:40</p>
+<p id="ver" class="hint" style="text-align:center;margin-top:18px">Versão 14/12 09:50</p>
 </fieldset>
 </form>
 </div>
@@ -428,10 +428,10 @@ setTimeout(processarFila,1500);
 $('copy').addEventListener('click',async()=>{calc();try{await navigator.clipboard.writeText(sum.texto);msg('Resumo copiado.',true)}catch(e){msg('Não deu para copiar: selecione o texto abaixo.')}});
 $('clear').addEventListener('click',()=>{fields.forEach(f=>f.type==='checkbox'?f.checked=false:f.value='');$('data').value=today();vendaManual=false;boxImg=null;nfFile=null;recImg=null;$('boxPrev').hidden=true;$('recPrev').hidden=true;$('recH').className='hint';$('recH').textContent='Fotografe o canhoto da maquininha ou o dinheiro em espécie recebido. Obrigatório em crédito, débito, Pix e dinheiro.';$('nfH').className='hint';$('nfH').textContent='Obrigatória para celular. Vai só para a planilha, não para o WhatsApp.';$('boxH').className='hint';$('boxH').textContent='Fotografe a etiqueta branca da caixa, reta e de perto.';$('wa').hidden=true;salvo='';msg('',true);view();calc();window.scrollTo(0,0)});
 
-try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');fields.forEach(f=>{if(f.id in s){f.type==='checkbox'?f.checked=s[f.id]:f.value=s[f.id]}});}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');fields.forEach(f=>{if(f.id in s&&f.id!=='data'){f.type==='checkbox'?f.checked=s[f.id]:f.value=s[f.id]}});}catch(e){}
 {let um=false;CATS.forEach((c,i)=>{const x=$('cat'+i);if(x.checked){if(um)x.checked=false;um=true}})}
 view();
-if(!$('data').value)$('data').value=today();
+$('data').value=today(); // a data sempre começa em hoje (antes ficava a data da última venda salva no celular)
 if($('venda').value)vendaManual=true;
 $('venda').addEventListener('input',()=>{vendaManual=!!$('venda').value});
 $('fm').addEventListener('input',calc);
