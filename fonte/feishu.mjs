@@ -18,6 +18,7 @@ const COLS = {
 };
 
 let cache = null;
+const vistos = new Set(); // ids de venda já gravados (evita duplicar quando o celular reenvia)
 const ABA = 'Vendas Formulário';
 const col = i => { let r = ''; i++; while (i) { const m = (i - 1) % 26; r = String.fromCharCode(65 + m) + r; i = Math.floor((i - 1) / 26); } return r; };
 const norm = c => String(Array.isArray(c) ? c.map(x => x.text || '').join('') : (c && c.text) || c || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[º°]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
@@ -198,6 +199,7 @@ export default async (req) => {
       await altura(api, app, sid, n, n);
       return json({ ok: true, aba: aba.titulo, celula: c });
     }
+    if (b.id && vistos.has(b.id)) return json({ ok: true, repetida: true });
     if (cache.kind === 'sheet') {
       const aba = await abaDoMes(api, app, b.data);
       const { sid, head, headRow, dateCol } = aba;
@@ -236,6 +238,7 @@ export default async (req) => {
         catch (err) { falhas.push(k.slice(5)); }
       }
       await altura(api, app, sid, n, n);
+      if (b.id) vistos.add(b.id);
       return json({ ok: true, aba: aba.titulo, linha: n, falhas });
     }
 

@@ -74,6 +74,7 @@ pre{white-space:pre-wrap;background:var(--gbg);border-radius:10px;padding:14px;f
 <body>
 <div class="wrap">
 <header><div><h1>Formulário de Venda — Loja</h1><p>门店销售单</p></div><b>oppo</b></header>
+<p id="fila" hidden style="margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#fff4d6;color:#6b4a00;font-weight:600"></p>
 <form id="fm" autocomplete="off">
 
 <section>
@@ -149,7 +150,7 @@ pre{white-space:pre-wrap;background:var(--gbg);border-radius:10px;padding:14px;f
 <div id="msg" role="status"></div>
 <a class="btn s" id="wa" href="#" target="_blank" rel="noopener" hidden>Abrir no WhatsApp</a>
 <pre id="out"></pre>
-<p id="ver" class="hint" style="text-align:center;margin-top:18px">Versão 10/12 18:00</p>
+<p id="ver" class="hint" style="text-align:center;margin-top:18px">Versão 14/12 09:40</p>
 </fieldset>
 </form>
 </div>
@@ -356,7 +357,22 @@ $('send').addEventListener('click',async()=>{
  const erro=[!sum.categoria&&'categoria',cel&&!boxImg&&'foto da etiqueta',cel&&!ok15(sum.imei)&&'IMEI válido',cel&&!sum.modelo&&'modelo',!cel&&!sum.modelo&&'produto vendido',!sum.venda&&'preço da venda',cel&&!sum.nf&&'nº da NF',cel&&!nfFile&&'NF anexada',cartao&&!recImg&&'foto do canhoto ou do dinheiro',!sum.data&&'data',!sum.promotor&&'promotor(a)',!sum.totalPago&&'forma de pagamento'].filter(Boolean);
  if(erro.length){msg('Falta preencher: '+erro.join(', ')+'.');return}
  if(Math.abs(sum.totalPago-sum.totalVenda)>0.009){msg('O total pago não bate com o total da venda. Confira os valores.');return}
- // 1) WhatsApp primeiro: o celular só deixa compartilhar logo depois do toque no botão
+ // 1) a planilha começa a ser enviada JÁ, antes do WhatsApp abrir (se o vendedor não voltar para a página, a venda não se perde)
+ const chave=sum.texto;
+ let envio=null;
+ if(salvo!==chave){
+  salvo=chave;
+  const corpo={...sum,id:Date.now()+'-'+Math.random().toString(36).slice(2,7),enviadoEm:new Date().toISOString()};
+  const fNF=cel&&nfFile,fBox=cel&&boxImg,fRec=recImg;
+  envio=(async()=>{
+   corpo.nf_arquivo=fNF?{nome:fNF.name,tipo:fNF.type,dados:await b64(fNF)}:null;
+   corpo.caixa_foto=fBox?{nome:'etiqueta.jpg',tipo:'image/jpeg',dados:await b64(fBox)}:null;
+   corpo.canhoto_foto=fRec?{nome:'canhoto.jpg',tipo:'image/jpeg',dados:await b64(fRec)}:null;
+   await fila.por(corpo);
+   return enviarDaFila(corpo);
+  })();
+ }
+ // 2) WhatsApp: o celular só deixa compartilhar logo depois do toque no botão
  const fotos=[cel&&boxImg&&new File([boxImg],'etiqueta.jpg',{type:'image/jpeg'}),recImg&&new File([recImg],'canhoto.jpg',{type:'image/jpeg'})].filter(Boolean);
  const quais=fotos.map(f=>f.name==='etiqueta.jpg'?'etiqueta':'canhoto').join(' e ');
  try{navigator.clipboard&&navigator.clipboard.writeText(sum.texto).catch(()=>{})}catch(e){}
@@ -373,21 +389,42 @@ $('send').addEventListener('click',async()=>{
   $('wa').hidden=false;
   zap=e.name==='AbortError'?'Envio ao WhatsApp cancelado. Toque em "Enviar venda" de novo quando quiser.':(fotos.length?`Toque em "Abrir no WhatsApp" e anexe a foto (${quais}). O texto já está copiado.`:'Toque em "Abrir no WhatsApp".');
  }
- // 2) planilha do Feishu (só uma vez por venda, mesmo se reenviar ao WhatsApp)
- const chave=sum.texto;
- if(salvo===chave){msg('Já estava salvo na planilha ✓ '+zap,true);return}
- $('send').disabled=true;msg('Salvando na planilha… '+zap,true);
- let planilha='';
- try{
-  const body={...sum,enviadoEm:new Date().toISOString(),nf_arquivo:cel&&nfFile?{nome:nfFile.name,tipo:nfFile.type,dados:await b64(nfFile)}:null,caixa_foto:cel&&boxImg?{nome:'etiqueta.jpg',tipo:'image/jpeg',dados:await b64(boxImg)}:null,canhoto_foto:recImg?{nome:'canhoto.jpg',tipo:'image/jpeg',dados:await b64(recImg)}:null};
-  const r=await fetch('/.netlify/functions/feishu',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  const j=await r.json().catch(()=>({}));
-  if(r.ok)salvo=chave;
-  planilha=r.ok?'Salvo na planilha do Feishu ✓'+(j.falhas&&j.falhas.length?' (sem a foto: '+j.falhas.join(', ')+')':''):(r.status===503?'Planilha do Feishu ainda não configurada.':'Não salvou na planilha: '+(j.erro||r.status)+'.');
- }catch(e){planilha='Não salvou na planilha (sem internet?).'}
- $('send').disabled=false;
- msg(planilha+' '+zap,planilha.includes('✓'));
+ if(!envio){msg('Já está salvo (ou na fila) da planilha ✓ '+zap,true);return}
+ msg('Salvando na planilha… '+zap,true);
+ const r=await envio;
+ msg(r.texto+' '+zap,r.ok);
 });
+
+/* ---- fila de envio para a planilha (fica guardada no celular até o Feishu confirmar) ---- */
+const fila=(()=>{
+ let dbp=null;
+ const db=()=>dbp||(dbp=new Promise((ok,no)=>{const q=indexedDB.open('vendasFila',1);q.onupgradeneeded=()=>q.result.createObjectStore('v',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
+ const tx=async(modo,fn)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('v',modo);const st=t.objectStore('v');const r=fn(st);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>no(t.error)})};
+ return{por:v=>tx('readwrite',s=>s.put(v)).catch(()=>{}),tirar:id=>tx('readwrite',s=>s.delete(id)).catch(()=>{}),todas:()=>tx('readonly',s=>s.getAll()).catch(()=>[])};
+})();
+const enviando=new Set();
+async function enviarDaFila(corpo){
+ if(enviando.has(corpo.id))return{ok:false,texto:'Enviando…'};
+ enviando.add(corpo.id);
+ try{
+  const r=await fetch('/.netlify/functions/feishu',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)});
+  const j=await r.json().catch(()=>({}));
+  if(r.ok){await fila.tirar(corpo.id);return{ok:true,texto:'Salvo na planilha do Feishu ✓'+(j.falhas&&j.falhas.length?' (sem a foto: '+j.falhas.join(', ')+')':'')}}
+  return{ok:false,texto:'Ainda não salvou na planilha ('+(j.erro||r.status)+'). Ela fica guardada neste celular e é reenviada sozinha.'};
+ }catch(e){return{ok:false,texto:'Sem internet agora: a venda fica guardada neste celular e vai para a planilha sozinha quando a conexão voltar.'}}
+ finally{enviando.delete(corpo.id)}
+}
+async function processarFila(){
+ const pend=await fila.todas();if(!pend||!pend.length){$('fila').hidden=true;return}
+ $('fila').hidden=false;$('fila').textContent=`Enviando ${pend.length} venda(s) guardada(s) para a planilha…`;
+ let ok=0;for(const v of pend){const r=await enviarDaFila(v);if(r.ok)ok++}
+ const rest=pend.length-ok;
+ if(!rest){$('fila').textContent=`${ok} venda(s) guardada(s) enviada(s) para a planilha ✓`;setTimeout(()=>{$('fila').hidden=true},6000)}
+ else $('fila').textContent=`${rest} venda(s) ainda aguardando envio para a planilha. Tenta de novo sozinho quando abrir a página com internet.`;
+}
+window.addEventListener('online',processarFila);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')processarFila()});
+setTimeout(processarFila,1500);
 $('copy').addEventListener('click',async()=>{calc();try{await navigator.clipboard.writeText(sum.texto);msg('Resumo copiado.',true)}catch(e){msg('Não deu para copiar: selecione o texto abaixo.')}});
 $('clear').addEventListener('click',()=>{fields.forEach(f=>f.type==='checkbox'?f.checked=false:f.value='');$('data').value=today();vendaManual=false;boxImg=null;nfFile=null;recImg=null;$('boxPrev').hidden=true;$('recPrev').hidden=true;$('recH').className='hint';$('recH').textContent='Fotografe o canhoto da maquininha ou o dinheiro em espécie recebido. Obrigatório em crédito, débito, Pix e dinheiro.';$('nfH').className='hint';$('nfH').textContent='Obrigatória para celular. Vai só para a planilha, não para o WhatsApp.';$('boxH').className='hint';$('boxH').textContent='Fotografe a etiqueta branca da caixa, reta e de perto.';$('wa').hidden=true;salvo='';msg('',true);view();calc();window.scrollTo(0,0)});
 
