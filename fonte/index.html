@@ -178,6 +178,8 @@ $('extras').innerHTML=EXT.map(([k,p,c,l])=>`<div class="box"><h3>${p} <span clas
 const num=v=>{v=(v||'').trim().replace(/\s/g,'');if(!v)return 0;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return parseFloat(v)||0};
 const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const luhn=s=>{let t=0;[...s].reverse().forEach((c,i)=>{let d=+c;if(i%2){d*=2;if(d>9)d-=9}t+=d});return t%10===0};
+const imeisEnviados=()=>{try{return JSON.parse(localStorage.getItem('imeisEnviados')||'[]')}catch(e){return[]}};
+const guardarImei=i=>{if(!i)return;try{const l=imeisEnviados().filter(x=>x!==i);l.push(i);localStorage.setItem('imeisEnviados',JSON.stringify(l.slice(-500)))}catch(e){}};
 const ok15=d=>d.length===15&&luhn(d);
 const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const fields=[...document.querySelectorAll('#fm input:not([type=file])')];
@@ -290,7 +292,7 @@ async function processar(bmp){
  const h=$('boxH');h.className='hint';h.textContent='Lendo a etiqueta… na primeira vez leva uns 15 segundos.';
  try{
   const [prev]=canvasDe(bmp,1600);$('boxPrev').src=prev.toDataURL('image/jpeg',.6);$('boxPrev').hidden=false;
-  boxImg=await toBlob(prev);
+  boxImg=await toBlob(prev);salvo='';
   const [c,k]=canvasDe(bmp,2200,1800);
   const d1=await ocr(c,'11');
   let r=parseBox(d1.text||'');
@@ -358,19 +360,21 @@ $('send').addEventListener('click',async()=>{
  const erro=[!sum.categoria&&'categoria',cel&&!boxImg&&'foto da etiqueta',cel&&!ok15(sum.imei)&&'IMEI válido',cel&&!sum.modelo&&'modelo',!cel&&!sum.modelo&&'produto vendido',!sum.venda&&'preço da venda',cel&&!sum.nf&&'nº da NF',cel&&!nfFile&&'NF anexada',cartao&&!recImg&&'foto do canhoto ou do dinheiro',!sum.data&&'data',!sum.promotor&&'promotor(a)',!sum.totalPago&&'forma de pagamento'].filter(Boolean);
  if(erro.length){msg('Falta preencher: '+erro.join(', ')+'.');return}
  if(Math.abs(sum.totalPago-sum.totalVenda)>0.009){msg('O total pago não bate com o total da venda. Confira os valores.');return}
+ if(cel&&imeisEnviados().includes(sum.imei)){msg('Esse IMEI ('+sum.imei+') já foi enviado. A venda não foi salva de novo.');return}
  // 1) primeiro a planilha do Feishu; 2) depois o WhatsApp (automático quando o celular deixa)
  const chave=sum.texto;
  $('send').disabled=true;$('zapBtn').hidden=true;
  let planilha='';
- if(salvo===chave){planilha='Já estava salvo na planilha ✓'}
+ if(salvo===chave&&!confirm('Essa venda já foi salva na planilha.\n\nÉ uma venda NOVA, igual a ela? Toque em OK para salvar de novo.\nToque em Cancelar se só quer mandar no WhatsApp.')){planilha='Já estava salvo na planilha ✓'}
  else{
   msg('Salvando na planilha do Feishu…',true);
   const corpo={...sum,id:Date.now()+'-'+Math.random().toString(36).slice(2,7),enviadoEm:new Date().toISOString()};
   corpo.nf_arquivo=cel&&nfFile?{nome:nfFile.name,tipo:nfFile.type,dados:await b64(nfFile)}:null;
   corpo.caixa_foto=cel&&boxImg?{nome:'etiqueta.jpg',tipo:'image/jpeg',dados:await b64(boxImg)}:null;
   corpo.canhoto_foto=recImg?{nome:'canhoto.jpg',tipo:'image/jpeg',dados:await b64(recImg)}:null;
-  await fila.por(corpo);salvo=chave;
+  await fila.por(corpo);salvo=chave;if(cel)guardarImei(sum.imei);
   const r=await Promise.race([enviarDaFila(corpo),new Promise(ok=>setTimeout(()=>ok({ok:false,texto:'A planilha está demorando: a venda ficou guardada neste celular e termina de ir sozinha.'}),25000))]);
+  if(r.dup){$('send').disabled=false;salvo='';msg(r.texto);return}
   planilha=r.texto;
  }
  $('send').disabled=false;
@@ -379,6 +383,7 @@ $('send').addEventListener('click',async()=>{
  zapPend={texto:sum.texto,fotos,planilha};
  try{navigator.clipboard&&navigator.clipboard.writeText(sum.texto).catch(()=>{})}catch(e){}
  $('wa').href='https://wa.me/?text='+encodeURIComponent(sum.texto);
+ limparForm(true);
  await compartilhar(true);
 });
 let zapPend=null;
@@ -417,6 +422,7 @@ async function enviarDaFila(corpo){
  try{
   const r=await fetch('/.netlify/functions/feishu',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)});
   const j=await r.json().catch(()=>({}));
+  if(r.status===409&&j.duplicado){await fila.tirar(corpo.id);return{ok:false,dup:true,texto:'Não foi salvo: '+j.erro+'. Essa venda já está lançada.'}}
   if(r.ok){await fila.tirar(corpo.id);return{ok:true,texto:'Salvo na planilha do Feishu ✓'+(j.falhas&&j.falhas.length?' (sem a foto: '+j.falhas.join(', ')+')':'')}}
   return{ok:false,texto:'Ainda não salvou na planilha ('+(j.erro||r.status)+'). Ela fica guardada neste celular e é reenviada sozinha.'};
  }catch(e){return{ok:false,texto:'Sem internet agora: a venda fica guardada neste celular e vai para a planilha sozinha quando a conexão voltar.'}}
@@ -425,7 +431,7 @@ async function enviarDaFila(corpo){
 async function processarFila(){
  const pend=await fila.todas();if(!pend||!pend.length){$('fila').hidden=true;return}
  $('fila').hidden=false;$('fila').textContent=`Enviando ${pend.length} venda(s) guardada(s) para a planilha…`;
- let ok=0;for(const v of pend){const r=await enviarDaFila(v);if(r.ok)ok++}
+ let ok=0;for(const v of pend){const r=await enviarDaFila(v);if(r.ok||r.dup)ok++}
  const rest=pend.length-ok;
  if(!rest){$('fila').textContent=`${ok} venda(s) guardada(s) enviada(s) para a planilha ✓`;setTimeout(()=>{$('fila').hidden=true},6000)}
  else $('fila').textContent=`${rest} venda(s) ainda aguardando envio para a planilha. Tenta de novo sozinho quando abrir a página com internet.`;
@@ -434,7 +440,9 @@ window.addEventListener('online',processarFila);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')processarFila()});
 setTimeout(processarFila,1500);
 $('copy').addEventListener('click',async()=>{calc();try{await navigator.clipboard.writeText(sum.texto);msg('Resumo copiado.',true)}catch(e){msg('Não deu para copiar: selecione o texto abaixo.')}});
-$('clear').addEventListener('click',()=>{fields.forEach(f=>f.type==='checkbox'?f.checked=false:f.value='');$('data').value=today();vendaManual=false;boxImg=null;nfFile=null;recImg=null;$('boxPrev').hidden=true;$('recPrev').hidden=true;$('recH').className='hint';$('recH').textContent='Fotografe o canhoto da maquininha ou o dinheiro em espécie recebido. Obrigatório em crédito, débito, Pix e dinheiro.';$('nfH').className='hint';$('nfH').textContent='Obrigatória para celular. Vai só para a planilha, não para o WhatsApp.';$('boxH').className='hint';$('boxH').textContent='Fotografe a etiqueta branca da caixa, reta e de perto.';$('wa').hidden=true;$('zapBtn').hidden=true;zapPend=null;salvo='';msg('',true);view();calc();window.scrollTo(0,0)});
+// limpa a venda (depois de salvar, mantém o promotor)
+function limparForm(manterPromotor){const p=$('prom').value;fields.forEach(f=>f.type==='checkbox'?f.checked=false:f.value='');if(manterPromotor)$('prom').value=p;$('data').value=today();vendaManual=false;boxImg=null;nfFile=null;recImg=null;$('boxPrev').hidden=true;$('recPrev').hidden=true;$('recH').className='hint';$('recH').textContent='Fotografe o canhoto da maquininha ou o dinheiro em espécie recebido. Obrigatório em crédito, débito, Pix e dinheiro.';$('nfH').className='hint';$('nfH').textContent='Obrigatória para celular. Vai só para a planilha, não para o WhatsApp.';$('boxH').className='hint';$('boxH').textContent='Fotografe a etiqueta branca da caixa, reta e de perto.';view();calc()}
+$('clear').addEventListener('click',()=>{limparForm(false);$('wa').hidden=true;$('zapBtn').hidden=true;zapPend=null;salvo='';msg('',true);window.scrollTo(0,0)});
 
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');fields.forEach(f=>{if(f.id in s&&f.id!=='data'){f.type==='checkbox'?f.checked=s[f.id]:f.value=s[f.id]}});}catch(e){}
 {let um=false;CATS.forEach((c,i)=>{const x=$('cat'+i);if(x.checked){if(um)x.checked=false;um=true}})}
@@ -443,6 +451,8 @@ $('data').value=today(); // a data sempre começa em hoje (antes ficava a data d
 if($('venda').value)vendaManual=true;
 $('venda').addEventListener('input',()=>{vendaManual=!!$('venda').value});
 $('fm').addEventListener('input',calc);
+// qualquer mudança (campo, categoria ou foto) = venda diferente: o próximo Enviar grava de novo
+['input','change'].forEach(t=>$('fm').addEventListener(t,()=>{salvo=''}));
 $('cats').addEventListener('change',e=>{
  // só uma categoria por venda
  if(e.target.checked)CATS.forEach((c,i)=>{const x=$('cat'+i);if(x!==e.target)x.checked=false});

@@ -40,6 +40,24 @@ A('capa_n', 'Capa', 'Capa modelo'); A('capa_v', 'Capa valor', 'Valor capa');
 A('total', 'Total pago', 'Total'); A('resumo', 'Resumo', 'Observação', 'Obs');
 const ALTURA = 80; // altura das linhas com foto (px)
 const altura = (api, app, sid, de, ate) => api(`/open-apis/sheets/v2/spreadsheets/${app}/dimension_range`, { method: 'PUT', body: JSON.stringify({ dimension: { sheetId: sid, majorDimension: 'ROWS', startIndex: de, endIndex: ate }, dimensionProperties: { fixedSize: ALTURA } }) }).catch(() => {});
+// procura o IMEI na aba do mês da venda e na do mês anterior (só abas que já existem)
+const soDig = v => (Array.isArray(v) ? v.map(x => (x && x.text) || '').join('') : typeof v === 'number' ? String(Math.round(v)) : (v && typeof v === 'object' ? (v.text || '') : String(v ?? ''))).replace(/\D/g, '');
+async function imeiNaPlanilha(api, app, data, imei) {
+  const d = data ? new Date(data + 'T12:00:00') : new Date();
+  const ant = new Date(d.getFullYear(), d.getMonth() - 1, 15);
+  const nomes = [MES[d.getMonth()] + '-' + d.getFullYear(), MES[ant.getMonth()] + '-' + ant.getFullYear()];
+  const sheets = (await api(`/open-apis/sheets/v3/spreadsheets/${app}/sheets/query`)).sheets || [];
+  for (const t of nomes) {
+    const sh = sheets.find(x => norm(x.title) === t); if (!sh) continue;
+    const cab = await lerCab(api, app, sh.sheet_id); if (!cab) continue;
+    const ci = cab.head.findIndex(h => ALIAS[h] === 'imei'); if (ci < 0) continue;
+    const c = col(ci);
+    const v = ((await api(`/open-apis/sheets/v2/spreadsheets/${app}/values/${sh.sheet_id}!${c}${cab.headRow + 1}:${c}${cab.headRow + 3000}`)).valueRange || {}).values || [];
+    const i = v.findIndex(r => r && soDig(r[0]) === imei);
+    if (i >= 0) return { aba: sh.title, linha: cab.headRow + 1 + i };
+  }
+  return null;
+}
 const MES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
 const ehCab = r => (r || []).some(c => ['DATA DA VENDA', 'IMEI', 'IMEI 1'].includes(norm(c)));
 async function lerCab(api, app, sid) {
@@ -200,6 +218,12 @@ export default async (req) => {
       return json({ ok: true, aba: aba.titulo, celula: c });
     }
     if (b.id && vistos.has(b.id)) return json({ ok: true, repetida: true });
+    // IMEI que já está na planilha não entra de novo
+    const imei0 = String(b.imei || '').replace(/\D/g, '');
+    if (cache.kind === 'sheet' && imei0) {
+      const dup = await imeiNaPlanilha(api, app, b.data, imei0);
+      if (dup) return json({ erro: `o IMEI ${imei0} já está na planilha (aba ${dup.aba}, linha ${dup.linha})`, duplicado: true, ...dup }, 409);
+    }
     if (cache.kind === 'sheet') {
       const aba = await abaDoMes(api, app, b.data);
       const { sid, head, headRow, dateCol } = aba;
